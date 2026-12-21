@@ -1,0 +1,49 @@
+{
+  "name": "study-web",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --webpack",
+    "build": "next build --webpack",
+    "start": "next start",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run tests/unit",
+    "test:integration": "vitest run tests/integration",
+    "test:e2e": "playwright test",
+    "db:setup": "tsx --env-file-if-exists=.env.local src/db/setup.ts",
+    "db:seed:test": "tsx src/db/seed.ts",
+    "local": "tsx scripts/local.ts"
+  },
+  "dependencies": {
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "better-auth": "1.7.31",
+    "@better-auth/mongo-adapter": "1.7.31",
+    "mongodb": "7.10.1",
+    "@vercel/blob": "3.0.0",
+    "fflate": "0.8.4",
+    "zod": "4.6.7",
+    "qrcode": "1.5.4",
+    "lucide-react": "1.94.0",
+    "sharp": "0.35.6"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "@types/node": "22.20.8",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@types/qrcode": "1.5.6",
+    "@playwright/test": "1.66.1",
+    "eslint": "9.39.5",
+    "eslint-config-next": "16.5.3",
+    "@tailwindcss/postcss": "4.3.5",
+    "tailwindcss": "4.3.5",
+    "tsx": "4.23.16",
+    "vitest": "5.1.2",
+    "mongodb-memory-server-core": "12.1.0",
+    "prettier": "3.10.3"
+  },
+  "type": "module"
+}

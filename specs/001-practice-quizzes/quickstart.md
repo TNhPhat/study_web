@@ -1,14 +1,14 @@
 # Validation guide
 
-These scenarios are planned. Run them after the application, scripts, lockfile and migrations exist.
+These scenarios are planned. Run them after the application, scripts, lockfile and database setup scripts exist.
 
 ## Setup
 
-Use Node.js 22, npm, a disposable Supabase project, a private bucket and a Google OAuth Web client. Configure http://localhost:3000/api/auth/callback/google and the corresponding deployment callback. Copy .env.example to .env.local. Supply DATABASE_URL for the pooler, MIGRATION_DATABASE_URL for migrations, BETTER_AUTH_URL, BETTER_AUTH_SECRET, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, SUPABASE_URL, SUPABASE_SECRET_KEY and STORAGE_BUCKET. Keep secrets out of Git and browser bundles. Use only an empty test database.
+Use Node.js 22, npm, an isolated MongoDB Atlas test database on a replica set, a private Vercel Blob store and a Google OAuth Web client. Configure http://localhost:3000/api/auth/callback/google and the corresponding deployment callback. Copy .env.example to .env.local. Set MONGODB_URI with a database name and a least-privilege database user. Allow network access from the test runtime. Set BETTER_AUTH_URL, BETTER_AUTH_SECRET, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, BLOB_READ_WRITE_TOKEN and CRON_SECRET for the corresponding integrations. Use separate test and production credentials. Keep secrets out of Git and browser bundles. Use only an empty test database.
 
 ~~~sh
 npm ci
-npm run db:migrate
+npm run db:setup
 npm run db:seed:test
 npm run dev
 ~~~
@@ -23,6 +23,8 @@ npm run test:integration
 npx playwright install chromium
 npm run test:e2e
 ~~~
+
+Repeat db:setup to verify idempotent indexes and validators. Exercise a transaction rollback and a duplicate active attempt. Check private image access after revocation. Verify expired attempts finalize on access even when the scheduled sweep is disabled.
 
 ## Source comparison protocol (SC-019 and SC-020)
 

@@ -15,8 +15,8 @@ Keep the [data model](specs/001-practice-quizzes/data-model.md), [API](specs/001
 ## Proposed architecture
 
 - Use Next.js App Router, strict TypeScript, React and Tailwind CSS. Use npm and keep the lockfile current when the app exists.
-- Keep routes in src/app, feature UI in src/features, permissions and business logic in src/server, and Drizzle schemas in src/db. Separate grading and parsing from rendering.
-- Use Better Auth, PostgreSQL and private Supabase Storage. Require explicit confirmation for Google linking. Verify permissions per operation on the server.
+- Keep routes in src/app, feature UI in src/features, permissions and business logic in src/server, and MongoDB collections and indexes in src/db. Separate grading and parsing from rendering.
+- Use Better Auth with its MongoDB adapter, MongoDB Atlas via the native Node.js driver and private Vercel Blob. Require explicit confirmation for Google linking. Verify permissions per operation on the server.
 - Keep secrets and personal study data out of Git. Withhold answer keys and explanations until feedback is allowed.
 
 ## Product invariants

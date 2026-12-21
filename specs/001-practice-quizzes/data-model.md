@@ -1,6 +1,12 @@
 # Study Web data model
 
-Use UUIDs, UTC timestamps and foreign keys. Resolve the actor from the server session. Browsers never receive direct table access.
+Use MongoDB Atlas with BSON ObjectId references and UTC dates. Serialize identifiers as strings in HTTP responses. Resolve the actor from the server session. Only the server accesses collections. Validate references and ownership explicitly on every write. Use the Better Auth adapter's own identity mapping.
+
+## Collection layout
+
+Each entity below maps to a collection except options, which are embedded in their question, and ordered context blocks, which are embedded in their context. Store private image keys and metadata only. Keep responses, keys and large question sets outside the parent document. Reject oversized records before publication. Use explicit projections to withhold keys from learner payloads.
+
+Run idempotent index setup before accepting traffic. Create unique compound indexes on subjects(owner_id, normalized_name), quizzes(subject_id, normalized_title), revisions(quiz_id, number), contexts(revision_id, source_code), questions(revision_id, question_key), responses(attempt_id, question_key) and question_history(user_id, quiz_id, question_key). Use a partial unique index on attempts(user_id, quiz_id, mode) where active is true, including paused attempts. Index active deadlines for reconciliation. Use conditional version filters and check matched counts for concurrency.
 
 | Entity | Fields and invariants |
 |---|---|
@@ -17,7 +23,7 @@ Use UUIDs, UTC timestamps and foreign keys. Resolve the actor from the server se
 | grants | id, exactly one subject_id or quiz_id, exactly one user_id or token digest, permissions and revoked_at. QR encodes the same URL |
 | library_refs | user_id, target, grant_id. Validate effective permissions on each access. Duplication creates independent ownership and IDs, retaining content, images and explanations but no grants or progress |
 | attempts | user_id, quiz_id, revision_id, mode, scope, source_attempt_id, started_at, deadline_at, status, version, current_position, ordered keys, scores and counts. At most one active attempt per user, quiz and mode |
-| responses | attempt_id, question_key, selected_keys, checked_at, outcome. One row per touched question. Unique selected keys must belong to that question. Grade by stable key |
+| responses | attempt_id, question_key, selected_keys, checked_at, outcome. One document per touched question. Unique selected keys must belong to that question. Grade by stable key |
 | question_history | user_id, quiz_id, question_key, ever_answered, ever_wrong. Update on check or submission. Ignore blanks. No full history display required |
 
 ## State transitions and integrity
@@ -26,5 +32,5 @@ Use UUIDs, UTC timestamps and foreign keys. Resolve the actor from the server se
 - Taking is the base right. Duplicate and edit-original rights are independent and each includes taking. Combine active subject and quiz grants. Only owners manage sharing. Results stay private.
 - Practice can pause and resume indefinitely with a null deadline. Paused attempts retain their active slot. Lock checked responses. Mock Exam ends on submission or expiry. Allow explicit abandonment after confirmation.
 - Filter and sample before grouping. A context never contributes points. Retrying mistakes uses the source revision and wrong questions. History filters use accumulated flags.
-- Verify version, status and database time on writes. Lock the attempt on submission. Atomically grade exact sets, save results and update history. Repeated submissions return the stored result. Index active deadlines, attempts by user, grants by target and review issues by draft.
+- Verify version, status and database time on writes. In a retryable transaction, conditionally update the active attempt by ID, version and status. Clear active on finalization or abandonment. On a competing finalization, read the committed result. Atomically grade exact sets, save results and update history. Repeated submissions return the stored result. Index active deadlines, attempts by user, grants by target and review issues by draft.
 - Keep latest results separately for full, custom and retry scopes by mode. Retain outstanding attempts and referenced revisions. Measure usage before setting cleanup policies.

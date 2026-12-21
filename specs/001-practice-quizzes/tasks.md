@@ -4,21 +4,21 @@ Read [spec.md](spec.md), [plan.md](plan.md), [data model](data-model.md), [API](
 
 ## Phase 1 — Setup
 
-- [ ] T001 Initialize Next.js App Router, React, strict TypeScript and Tailwind in place. Preserve specs/ and pin compatible dependencies from plan.md in package.json and package-lock.json.
-- [ ] T002 Configure lint, typecheck and build in eslint.config.mjs, tsconfig.json and package.json. Add ignore rules for local credentials and generated output in .gitignore.
-- [ ] T003 Configure Vitest, Playwright and isolated database fixtures in vitest.config.ts, playwright.config.ts and tests/fixtures/accounts.ts. Register the test and database commands in package.json.
-- [ ] T004 [P] Document server-only environment variables, callback URLs and test project isolation in .env.example and README.md.
+- [X] T001 Initialize Next.js App Router, React, strict TypeScript and Tailwind in place. Preserve specs/ and pin compatible dependencies from plan.md in package.json and package-lock.json.
+- [X] T002 Configure lint, typecheck and build in eslint.config.mjs, tsconfig.json and package.json. Add ignore rules for local credentials and generated output in .gitignore.
+- [X] T003 Configure Vitest, Playwright and isolated database fixtures in vitest.config.ts, playwright.config.ts and tests/fixtures/accounts.ts. Register the test and database commands in package.json.
+- [X] T004 [P] Document server-only environment variables, callback URLs and test project isolation in .env.example and README.md.
 
 ## Phase 2 — Foundation
 
-- [ ] T005 Configure Drizzle, the private schema, pooled queries and migration connection in drizzle.config.ts and src/db/client.ts. Implement disposable seed data in src/db/seed.ts.
-- [ ] T006 Set up Better Auth session verification and basic password identity in src/server/auth.ts and src/app/api/auth/[...all]/route.ts. Disable implicit linking and generate the initial migration in drizzle/.
-- [ ] T007 Implement reusable server permission checks, origin validation, request throttling and localized error codes in src/server/access.ts and src/server/http.ts. Start with owner-only access.
-- [ ] T008 [P] Create responsive navigation, typography, form controls and message catalog boundaries in src/app/layout.tsx, src/app/globals.css and src/i18n/index.ts.
-- [ ] T009 [P] Configure private image staging, signed reads, validation and attachment references, atomic per-account and project byte reservations and safe expiry in src/server/assets.ts and src/db/assets.ts.
-- [ ] T010 Verify session isolation, missing credentials and private file access in tests/integration/foundation.test.ts before any story work.
+- [X] T005 Reuse one MongoClient per warm runtime in src/db/client.ts. Register db:setup in package.json for repeatable indexes and validators in src/db/setup.ts. Test against an isolated replica set. Implement disposable seed data in src/db/seed.ts.
+- [X] T006 Set up Better Auth session verification and basic password identity in src/server/auth.ts and src/app/api/auth/[...all]/route.ts. Use mongodbAdapter with the shared client for transactions. Disable implicit linking and verify identity indexes in src/db/setup.ts.
+- [X] T007 Implement reusable server permission checks, origin validation, request throttling and localized error codes in src/server/access.ts and src/server/http.ts. Start with owner-only access.
+- [X] T008 [P] Create responsive navigation, typography, form controls and message catalog boundaries in src/app/layout.tsx, src/app/globals.css and src/i18n/index.ts.
+- [X] T009 [P] Configure private Vercel Blob staging, scoped client uploads, authenticated streaming reads, validation and attachment references, atomic per-account and project byte reservations and safe expiry in src/server/assets.ts and src/db/assets.ts.
+- [X] T010 Verify session isolation, missing credentials and private file access in tests/integration/foundation.test.ts before any story work.
 
-**Gate** Start story work only after clean migrations and negative access tests pass. In each story add tests first, implement the model and service, connect routes and screens, then run the independent check. Generate and review a migration under drizzle/ for every schema change. Serialize migration generation.
+**Gate** Start story work only after repeatable db:setup, transaction rollback and negative access tests pass. In each story add tests first, implement the model and service, connect routes and screens, then run the independent check. Review validators and indexes in src/db/setup.ts for each collection change. Test explicit backfills if stored data changes.
 
 ## Phase 3 — User Story 1 — Organize subjects (P1)
 
@@ -45,7 +45,7 @@ Read [spec.md](spec.md), [plan.md](plan.md), [data model](data-model.md), [API](
 - [ ] T018 [P] [US2] Automate the independent check above with seeded prerequisites in tests/e2e/quizzes.spec.ts.
 - [ ] T019 [US2] Model draft lock versions, base revision, per-item shuffle locks, revisions, ordered stems, contexts, choices, immutable keys and image references in src/db/quizzes.ts.
 - [ ] T020 [US2] Implement subject quiz listing, version-checked draft reads and updates, validation and atomic publication in src/server/quizzes.ts.
-- [ ] T021 [US2] Wire subjects/[id]/quizzes, GET/PATCH quizzes/[id]/draft and POST quizzes/[id]/publish in src/app/api/ using the HTTP contract. Validate inputs and handle failure without losing work.
+- [X] T021 [US2] Wire subjects/[id]/quizzes, GET/PATCH quizzes/[id]/draft and POST quizzes/[id]/publish in src/app/api/ using the HTTP contract. Validate inputs and handle failure without losing work.
 - [ ] T022 [US2] Build manual entry for order locks, shared blocks, image options and multiple correct answers in src/features/quizzes/view.tsx. Mount it from src/app/ and add matching strings to src/i18n/quizzes/vi.json and en.json.
 
 **Parallel example** T017 and T018 use separate test files. **Checkpoint** Run both suites with the fixtures above and verify the story in isolation.
@@ -59,10 +59,10 @@ Read [spec.md](spec.md), [plan.md](plan.md), [data model](data-model.md), [API](
 - [ ] T023 [P] [US3] Write failing contract tests for attempt creation, GET/PATCH responses, checking and idempotent submission covering valid input and denied or invalid requests in tests/integration/player.test.ts.
 - [ ] T024 [P] [US3] Automate the independent check above with seeded prerequisites in tests/e2e/player.spec.ts.
 - [ ] T025 [US3] Create attempts, ordered snapshots, responses and per-question history with active-slot constraints in src/db/player.ts.
-- [ ] T026 [US3] Implement sampling, context grouping, shuffle locks, stable display mappings, versioned answer writes, Practice checks and redaction in src/server/player.ts. Implement one database-time finalizer for manual submit and expiry in drizzle/finalize.sql.
+- [ ] T026 [US3] Implement sampling, context grouping, shuffle locks, stable display mappings, versioned answer writes, Practice checks and redaction in src/server/player.ts. Implement one server-time finalizer for manual submit and expiry using a conditional MongoDB transaction in src/server/finalize.ts.
 - [ ] T027 [US3] Wire POST attempts, GET/PATCH attempts/[id] and POST attempts/[id]/check and attempts/[id]/submit in src/app/api/ using the HTTP contract. Validate inputs and handle failure without losing work.
 - [ ] T028 [US3] Build setup, context viewer, question navigator, answer controls, submission and review in src/features/player/view.tsx. Mount it from src/app/ and add matching strings to src/i18n/player/vi.json and en.json.
-- [ ] T029 [US3] Cover the two setup modes and review in src/features/player/setup.tsx and src/features/player/results.tsx. Schedule a one-minute sweep in drizzle/expiry.sql calling the T026 finalizer. Verify overdue access and concurrent manual submit produce one result.
+- [ ] T029 [US3] Cover the two setup modes and review in src/features/player/setup.tsx and src/features/player/results.tsx. Call the T026 finalizer on deadline, overdue reads and writes, including profile and attempt lists. Add a protected daily reconciliation route in src/app/api/cron/expiry/route.ts and schedule it in vercel.json. Verify overdue access and concurrent manual submit produce one result.
 
 **Parallel example** T023 and T024 use separate test files. **Checkpoint** Run both suites with the fixtures above and verify the story in isolation.
 
@@ -153,7 +153,7 @@ Read [spec.md](spec.md), [plan.md](plan.md), [data model](data-model.md), [API](
 - [ ] T063 [P] [US9] Automate the independent check above with seeded prerequisites in tests/e2e/editor.spec.ts.
 - [ ] T064 [US9] Define conflict payloads for baseRevision and lockVersion in src/features/editor/types.ts. Test simultaneous save and publish, local retention and explicit reapplication in tests/e2e/editor.spec.ts.
 - [ ] T065 [US9] Extend T020 with revision cloning, affected-question lookup and atomic compare-and-swap on both versions. Reject stale edits with 409 in src/server/editor.ts.
-- [ ] T066 [US9] Extend the T021 draft and publish routes with published-revision editing and conflict responses in src/app/api/ using the HTTP contract. Validate inputs and handle failure without losing work.
+- [X] T066 [US9] Extend the T021 draft and publish routes with published-revision editing and conflict responses in src/app/api/ using the HTTP contract. Validate inputs and handle failure without losing work.
 - [ ] T067 [US9] Build conflict comparison, reload and explicit reapply controls plus question and context editing, image replacement, reorder, key review and cancel in src/features/editor/view.tsx. Mount it from src/app/ and add matching strings to src/i18n/editor/vi.json and en.json.
 
 **Parallel example** T062 and T063 use separate test files. **Checkpoint** Run both suites with the fixtures above and verify the story in isolation.
@@ -198,7 +198,7 @@ Read [spec.md](spec.md), [plan.md](plan.md), [data model](data-model.md), [API](
 - [ ] T081 [P] [US12] Automate the independent check above with seeded prerequisites in tests/e2e/locale.spec.ts.
 - [ ] T082 [US12] Add vi/en profile preference and validate updates in src/db/profile.ts and src/features/locale/types.ts.
 - [ ] T083 [US12] Resolve guest locale and account precedence, sync changes and map stable error codes in src/server/locale.ts.
-- [ ] T084 [US12] Wire interfaceLocale in me in src/app/api/ using the HTTP contract. Validate inputs and handle failure without losing work.
+- [X] T084 [US12] Wire interfaceLocale in me in src/app/api/ using the HTTP contract. Validate inputs and handle failure without losing work.
 - [ ] T085 [US12] Build accessible selector, date and timer formatting and verify both catalogs in src/features/locale/view.tsx. Mount it from src/app/ and add matching strings to src/i18n/locale/vi.json and en.json.
 - [ ] T086 [US12] Audit all routes for hard-coded strings and add catalog parity and live-switch regression checks in tests/e2e/locale-parity.spec.ts.
 
@@ -229,6 +229,6 @@ US3 + US7 → US10
 All stories → Phase 15
 ~~~
 
-All stories are P1. IDs follow spec order. Schedule by dependencies. Start US1, US4 and US6 in parallel after the gate. Merge shared routes and migrations sequentially. [P] flags independent work within a phase.
+All stories are P1. IDs follow spec order. Schedule by dependencies. Start US1, US4 and US6 in parallel after the gate. Merge shared routes and index setup changes sequentially. [P] flags independent work within a phase.
 
 **MVP** Deliver US4, US1, US2 and US3 for a signed-in learner who can author and complete one quiz. Start with US1 against the seeded session as the first isolated demo. Add resume and extraction next. Complete import before language integration and explanation review. Complete published editing before sharing. Add retries after resume. Re-run dependent checks when replacing fixtures with integrated features.

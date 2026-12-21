@@ -11,9 +11,9 @@ Build a bilingual study application for creating, sharing and taking quizzes acr
 | Area | Decision |
 |---|---|
 | Runtime | Node.js 22 LTS, strict TypeScript 5.9, Next.js 16 App Router, React 19, Tailwind CSS 4. Pin compatible patches in package-lock at setup |
-| Dependencies | Better Auth, Drizzle ORM, postgres.js, Supabase JS for storage, Zod, fflate and qrcode |
-| Storage | PostgreSQL and private PNG/JPEG storage. Discard source archives after import |
-| Testing | Vitest for parsing, grading and permissions, PostgreSQL integration tests and Playwright for cross-device journeys |
+| Dependencies | Better Auth, @better-auth/mongo-adapter, mongodb, @vercel/blob, Zod, fflate and qrcode |
+| Storage | MongoDB Atlas Free for application and identity documents, private Vercel Blob for PNG/JPEG files. Discard source archives after import |
+| Testing | Vitest for parsing, grading and permissions, MongoDB replica-set integration tests and Playwright for cross-device journeys |
 | Platform | Vercel, Node route handlers, keyboard and touch support from 360 px through desktop |
 | Localization | Use matched vi and en message catalogs, locale-aware formatting and a persistent selector. Keep stable error codes, URLs, source content and attempts independent of locale |
 | Performance targets | With 20 concurrent warm sessions, p95 answer saves under one second. Preview 100 text questions within two seconds on the test machine. Measure image transfer separately |
@@ -51,7 +51,7 @@ No design exemptions are proposed. Resolve failed checks before merging affected
 | src/features | Import worker, review, editing, attempts and sharing |
 | src/i18n | Catalogs, locale resolution and formatting |
 | src/server | Sessions, access checks, grading, persistence and assets |
-| src/db and drizzle | Schemas, constraints, migrations and expiry processing |
+| src/db | Shared MongoClient, collection validators, index setup and test seeds |
 | tests | Unit, integration and end-to-end scenarios and fixtures |
 
 The browser handles interaction and preview. The server checks identity, permissions, data and scoring. Do not serialize unreleased answers into learner pages.
@@ -70,4 +70,4 @@ These rows group requirements by area. Follow the dependency graph in [tasks.md]
 
 ## Complexity Tracking
 
-One web application and one database suffice for the pilot. Immutable revisions protect previous scores. Scheduled expiry and manual submission share one transaction.
+One web application and one database suffice for the pilot. Immutable revisions protect previous scores. On-access expiry, background reconciliation and manual submission use the same idempotent MongoDB transaction. The deadline always applies even if result materialization is delayed.
