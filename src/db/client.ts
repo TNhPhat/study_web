@@ -9,3 +9,7 @@ export function client() {
   }));
 }
 export const db = () => client().db();
+// The driver reuses a live topology and serializes concurrent connection attempts.
+export async function ensureConnected() {
+  await client().connect();
+}

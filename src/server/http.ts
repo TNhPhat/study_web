@@ -1,4 +1,4 @@
-import { db } from "../db/client";
+import { db, ensureConnected } from "../db/client";
 import { auth } from "./auth";
 import { ZodError } from "zod";
 export class Problem extends Error {
@@ -19,6 +19,13 @@ export function guard(r: Request) {
 }
 export async function actor(r: Request) {
   guard(r);
+  if (r.headers.has("cookie")) {
+    try {
+      await ensureConnected();
+    } catch {
+      throw new Problem(503, "DB_UNAVAILABLE");
+    }
+  }
   const session = await auth().api.getSession({ headers: r.headers });
   if (!session) throw new Problem(401, "SIGN_IN");
   const user = session.user.id;

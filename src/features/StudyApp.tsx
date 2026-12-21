@@ -465,7 +465,10 @@ export default function Home({ google }: { google: boolean }) {
                   : username.includes("@")
                     ? await auth.signIn.email({ email: username, password })
                     : await auth.signIn.username({ username, password });
-                if (r.error) throw Error(r.error.message);
+                if (r.error)
+                  throw Error(
+                    r.error.status === 503 ? "DB_UNAVAILABLE" : r.error.message,
+                  );
                 await refetch();
               });
             }}
@@ -486,7 +489,12 @@ export default function Home({ google }: { google: boolean }) {
                         provider: "google",
                         callbackURL: location.href,
                       });
-                      if (r.error) throw Error(r.error.message);
+                      if (r.error)
+                        throw Error(
+                          r.error.status === 503
+                            ? "DB_UNAVAILABLE"
+                            : r.error.message,
+                        );
                     })
                   }
                 >

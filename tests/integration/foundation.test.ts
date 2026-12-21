@@ -92,3 +92,9 @@ it("rejects non-images and oversized uploads before storage", async () => {
   await expect(validateImage(Buffer.from("<svg/>"))).rejects.toThrow();
   await expect(reserve("z", 4000001)).rejects.toThrow();
 });
+it("reconnects a closed MongoDB client before serving new requests", async () => {
+  const { ensureConnected, db } = await import("../../src/db/client");
+  await client.close();
+  await Promise.all([ensureConnected(), ensureConnected()]);
+  expect((await db().command({ ping: 1 })).ok).toBe(1);
+});

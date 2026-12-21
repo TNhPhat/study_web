@@ -46,4 +46,4 @@ Evidence comes from tests/unit/import.test.ts, tests/integration/foundation.test
 
 See [operations](../../docs/operations.md) for local timing measurements, provider configuration and recovery procedure.
 
-Local checks cover 5 unit tests, 19 integration tests and 6 Chromium journeys, including reconnect after an offline answer, moving choices and questions, image replacement, and reopening incomplete drafts. A separate localhost smoke test verified Atlas setup, email sessions, Google login and private Blob read/write and denial of anonymous reads. Hosted acceptance remains separate.
+Local checks cover 5 unit tests, 20 integration tests and 6 Chromium journeys, including reconnect after an offline answer, moving choices and questions, image replacement, and reopening incomplete drafts. A separate localhost smoke test verified Atlas setup, email sessions, Google login and private Blob read/write and denial of anonymous reads. Hosted acceptance remains separate.
