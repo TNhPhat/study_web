@@ -1,62 +1,59 @@
 # Implementation Plan — Study Web
 
-**Branch** 001-practice-quizzes là mã tính năng Spec Kit. Git đang ở main cục bộ chưa có commit.  
-**Date** 2026-12-21 · **Input** [Đặc tả](spec.md) · **Trạng thái** Thiết kế đề xuất, chưa triển khai.
+**Feature** 001-practice-quizzes · **Date** 2026-12-21 · **Input** [Specification](spec.md) · **Status** Proposed design
 
 ## Summary
 
-Một ứng dụng web tiếng Việt cho phép soạn đề từ Markdown, chia sẻ có phân quyền và học trên nhiều thiết bị. Dùng một dự án Next.js, Supabase Free lưu nội dung và ảnh, Better Auth quản lý tài khoản. Người học tự chạy prompt ở công cụ AI họ chọn. Xem [quyết định và chi phí](research.md).
+Build a bilingual study application for creating, sharing and taking quizzes across devices. Learners run Vietnamese prompts in an external AI tool. The app imports the resulting Markdown and images. See [research](research.md) for cost and design decisions.
 
 ## Technical Context
 
-| Thành phần | Lựa chọn |
+| Area | Decision |
 |---|---|
-| Language/Version | TypeScript 5.9 strict, Node.js 22 LTS, Next.js 16 App Router, React 19, Tailwind CSS 4. Khóa bản vá tương thích trong package-lock khi khởi tạo |
-| Primary Dependencies | Better Auth, Drizzle ORM, postgres.js, Supabase JS cho Storage, Zod, fflate, qrcode |
-| Storage | PostgreSQL cho dữ liệu, private bucket cho PNG/JPEG. Không lưu ZIP gốc |
-| Testing | Vitest cho bộ phân tích, chấm điểm và phân quyền. Kiểm thử tích hợp Postgres, Playwright cho trình duyệt và đổi thiết bị |
-| Target Platform | Vercel, giao diện 360–1280 px và rộng hơn, bàn phím và cảm ứng |
-| Project Type | Web toàn bộ trong một repo. API Node phía máy chủ xác minh từng thao tác |
-| Performance Goals | Mục tiêu thử với 20 phiên đồng thời, p95 lưu lựa chọn dưới 1 giây khi dịch vụ đã khởi động. Bản xem trước 100 câu thuần chữ dưới 2 giây trên máy thử, đo riêng thời gian tải ảnh |
-| Constraints | Ưu tiên không phát sinh phí, không gửi đề cho AI tự động, không công khai ảnh hoặc khóa đáp án. Không cam kết thi liên tục khi dịch vụ miễn phí tạm dừng |
-| Scale/Scope | Thử nghiệm 100 tài khoản, 100 đề × 100 câu. Đây là bộ dữ liệu kiểm thử dự kiến, không phải công suất đã đo |
+| Runtime | Node.js 22 LTS, strict TypeScript 5.9, Next.js 16 App Router, React 19, Tailwind CSS 4. Pin compatible patches in package-lock at setup |
+| Dependencies | Better Auth, Drizzle ORM, postgres.js, Supabase JS for storage, Zod, fflate and qrcode |
+| Storage | PostgreSQL and private PNG/JPEG storage. Discard source archives after import |
+| Testing | Vitest for parsing, grading and permissions, PostgreSQL integration tests and Playwright for cross-device journeys |
+| Platform | Vercel, Node route handlers, keyboard and touch support from 360 px through desktop |
+| Localization | Use matched vi and en message catalogs, locale-aware formatting and a persistent selector. Keep stable error codes, URLs, source content and attempts independent of locale |
+| Performance targets | With 20 concurrent warm sessions, p95 answer saves under one second. Preview 100 text questions within two seconds on the test machine. Measure image transfer separately |
+| Constraints | Prefer free services. No automatic AI upload, public images or early key exposure. Free service pauses can interrupt exams |
+| Pilot scale | 100 accounts, 100 quizzes of 100 questions each. These are test targets, not measured capacity |
 
 ## Constitution Check
 
-Trước thiết kế, .specify/memory/constitution.md chỉ là mẫu chưa phê chuẩn. Không có nguyên tắc riêng để áp dụng. Đối chiếu với FR-001–050 và SC-001–026. Sau thiết kế, các ràng buộc về liên kết tài khoản, dữ liệu cá nhân, đề có ảnh, quyền thu hồi và thời gian đã có hợp đồng và tình huống thử. Không có ngoại lệ cần phê duyệt. Kiểm thử sản phẩm chưa diễn ra.
+The constitution is an unratified template. No project-specific gates apply. The design covers FR-001–053 and SC-001–028, including identity linking, revision isolation, shared context, timing and language persistence. No exemptions are proposed. Product tests remain pending.
 
 ## Project Structure
 
 ### Documentation (this feature)
 
-Trong specs/001-practice-quizzes có [nghiên cứu](research.md), [mô hình dữ liệu](data-model.md), [API](contracts/api.md), [định dạng đề](contracts/import.md) và [hướng dẫn xác minh](quickstart.md).
+[Research](research.md), [data model](data-model.md), [HTTP contract](contracts/api.md), [file contract](contracts/import.md) and [validation guide](quickstart.md).
 
 ### Source Code (repository root)
 
-Cấu trúc dự kiến sau khi triển khai
+| Proposed location | Responsibility |
+|---|---|
+| src/app | Authentication, library, editor, player, results, profile and shared links |
+| src/app/api | Route handlers and identity callbacks |
+| src/features | Import worker, review, editing, attempts and sharing |
+| src/i18n | Catalogs, locale resolution and formatting |
+| src/server | Sessions, access checks, grading, persistence and assets |
+| src/db and drizzle | Schemas, constraints, migrations and expiry processing |
+| tests | Unit, integration and end-to-end scenarios and fixtures |
 
-~~~text
-src/app/              trang đăng nhập, thư viện, soạn, học, kết quả, hồ sơ
-src/app/api/          Route Handlers và callback xác thực
-src/features/         import worker, editor, player, sharing
-src/server/           session, quyền, truy vấn, chấm điểm, ảnh
-src/db/               schema, ràng buộc, giao dịch
-drizzle/              migration và tác vụ chốt bài
-tests/                unit, integration, e2e và fixtures
-~~~
+The browser handles interaction and preview. The server checks identity, permissions, data and scoring. Do not serialize unreleased answers into learner pages.
 
-**Structure Decision** Trình duyệt quản lý thao tác và xem trước. Máy chủ kiểm tra dữ liệu, quyền và kết quả. Không đưa đáp án vào dữ liệu trang của người làm trước khi được phép xem.
+## Delivery sequence
 
-## Trình tự triển khai dự kiến
-
-| Bước | Yêu cầu | Điều kiện chuyển bước |
+| Stage | Requirements | Exit check |
 |---|---|---|
-| 1. Tài khoản và môn | FR-001–004, 011–012, 024–025 | Hai tài khoản tách biệt, đăng nhập và mở lại bản nháp |
-| 2. Soạn, nhập và phiên bản | FR-005, 016–023, 030–033, 037–043, 047–048 | Nạp đề mẫu, duyệt phần AI, sửa bản chính mà vẫn giữ đề cũ |
-| 3. Làm bài | FR-006–010, 013–015, 034–036, 044–046, 049–050 | Chấm đủ tập, tiếp tục trên thiết bị khác, chỉ Thi thử có giờ |
-| 4. Chia sẻ | FR-026–029 | Thử URL, QR và quyền trực tiếp với ba người, kể cả thu hồi |
-| 5. Kiểm chứng | SC-001–026 | Ghi kết quả thực nghiệm, kiểm tra dung lượng và phục hồi |
+| Accounts, locale and library | FR-001–004, 011–012, 024–025, 051–053 | Two isolated accounts, remembered language and restored drafts |
+| Editing and import | FR-005, 016–023, 030–033, 037–043, 047–048 | Load examples, review AI output and publish without changing older versions |
+| Attempts | FR-006–010, 013–015, 034–036, 044–046, 049–050 | Check exact sets, group shuffling, cross-device resume and timed exams |
+| Sharing | FR-026–029 | Test direct, URL and QR access with three accounts and revoke each independently |
+| Validation | SC-001–028 | Record actual outcomes, quota usage and recovery tests in both locales |
 
 ## Complexity Tracking
 
-Không cần dịch vụ API riêng hoặc hàng đợi riêng. Phiên bản đề bất biến bảo vệ kết quả cũ. Tác vụ chốt bù dùng cùng giao dịch với nộp thủ công.
+One web application and one database suffice for the pilot. Immutable revisions protect previous scores. Scheduled expiry and manual submission share one transaction.

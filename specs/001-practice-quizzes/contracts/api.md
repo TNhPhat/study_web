@@ -1,28 +1,30 @@
-# Hợp đồng HTTP dự kiến
+# Proposed HTTP contract
 
-Đường dẫn dưới /api. JSON UTF-8, thời gian ISO UTC. Trừ đăng nhập, mọi yêu cầu cần phiên Better Auth hợp lệ. Kiểm tra nguồn yêu cầu ghi, quyền trên từng đối tượng và giới hạn tần suất. Không ghi token, đề hay đáp án vào nhật ký. Trả 401 khi thiếu phiên, 403 khi thiếu quyền, 404 khi không tồn tại hoặc liên kết hết hiệu lực, 409 khi phiên bản cũ, 422 khi dữ liệu sai, 429 khi cần chờ. Lỗi gồm code, message, field, questionNumber nếu có.
+Paths are relative to /api. Use UTF-8 JSON and ISO UTC timestamps. Require a Better Auth session except for public authentication flows. Validate write origins, rate limits and object permissions. Never log tokens, quiz text or answers.
 
-| Phương thức và đường dẫn | Dữ liệu vào → kết quả |
+Return 401 for missing sessions, 403 for insufficient rights, 404 for missing or expired resources, 409 for stale revisions, 422 for invalid input and 429 for throttling. Return stable code, message, field and optional questionNumber. Translate application errors by code in the selected locale.
+
+| Method and path | Request and outcome |
 |---|---|
-| GET/POST /auth/* | Better Auth quản lý đăng ký, tên đăng nhập/email và mật khẩu, Google, phiên, đăng xuất và liên kết chủ động. Trùng email chưa liên kết phải đăng nhập tài khoản cũ trước |
-| GET/PATCH /me | Tên hiển thị → hồ sơ của phiên, lượt dở, kết quả gần nhất theo chế độ và phạm vi |
-| GET/POST /subjects | Tên môn → danh sách cá nhân hoặc môn mới |
-| GET/POST /subjects/{id}/quizzes | Tên, nội dung nháp tùy chọn → danh sách theo quyền hoặc nháp mới |
-| POST /assets/uploads | Tên, loại, số byte → khóa tạm và URL tải trực tiếp. Máy chủ xác thực lại nội dung ảnh trước khi gắn. Đọc qua URL ngắn hạn sau kiểm tra quyền |
-| POST /imports/validate | Nội dung đề, lời giải tùy chọn và khóa ảnh → previewId, counts, issues, questions. Không ghi đề vào thư viện |
-| POST /imports/{id}/confirm | Môn, tên, nội dung đã duyệt, requestId → một draftId. Lặp cùng yêu cầu không tạo thêm bài |
-| GET/PATCH /quizzes/{id}/draft | version và thay đổi câu, ảnh, đáp án, lời giải, xác nhận → phiên bản nháp mới. Chỉ người được sửa trong phạm vi cấp quyền |
-| POST /quizzes/{id}/publish | version → revisionId sau kiểm tra toàn bộ |
-| POST/PATCH/DELETE /grants[/{id}] | Mục tiêu, quyền, người nhận hoặc link → tạo, đổi hoặc thu hồi. Chỉ chủ. Tạo link trả URL để sao chép và tạo QR |
-| POST /shares/resolve | Token → phạm vi và quyền hiệu lực. Đăng nhập xong quay lại đúng mục. Lưu tham chiếu bằng POST /library, sao chép bằng POST /duplicates với targetId, destinationId, title |
-| POST /attempts | quizId, mode, scope, filter, count, shuffleQuestions, shuffleOptions, minutes, sourceAttemptId → attemptId, version, serverTime, deadlineAt, câu và lựa chọn theo thứ tự. Từ chối minutes trong Luyện tập |
-| GET /attempts/{id} | Trả trạng thái, vị trí, thứ tự, câu đã chọn, kết quả được phép xem. Không bao gồm cờ đúng, nguồn hoặc metadata kiểm duyệt của câu chưa được mở |
-| PATCH /attempts/{id} | version, questionKey, selectedKeys, position → version mới và savedAt. Xung đột giữ bản cục bộ để người dùng quyết định tải lại |
-| POST /attempts/{id}/check | questionKey, selectedKeys, version → kết quả và lời giải của riêng câu vừa khóa. Chỉ Luyện tập |
-| POST /attempts/{id}/{action} | pause hoặc resume cho Luyện tập, abandon sau xác nhận, submit với xác nhận nếu còn trống. Trả trạng thái mới hoặc kết quả và danh sách câu sai |
+| GET/POST /auth/* | Registration, email or username and password, Google, session, sign-out and explicit linking. Authenticate the original account for matching unlinked emails |
+| GET/PATCH /me | Return private profile, active attempts and latest results by mode and scope. Accept partial displayName and interfaceLocale updates. Allow only vi or en. Reject unknown explicit values with 422. Changing locale must not update an attempt |
+| GET/POST /subjects | List the personal library or create a named subject |
+| GET/POST /subjects/{id}/quizzes | List accessible quizzes or create a named draft with optional content |
+| POST /assets/uploads | Name, type and bytes return a staging key and signed upload URL. Validate the actual image before attaching. Authorize short-lived reads |
+| POST /imports/validate | Quiz text, optional explanations and asset keys return previewId, counts, issues and questions without creating a library item |
+| POST /imports/{id}/confirm | Subject, title, reviewed content and requestId return one draftId even on retries |
+| GET/PATCH /quizzes/{id}/draft | Authorized editors submit version and changes to questions, contexts, assets, answers, explanations or reviews. Return the new draft version |
+| POST /quizzes/{id}/publish | Validate version and content, then return revisionId |
+| POST /grants, PATCH/DELETE /grants/{id} | Only owners create, change or revoke target rights for a recipient or link. Return a URL on link creation for copying and QR generation |
+| POST /shares/resolve | Resolve token to current scope and rights. Return to the item after authentication. POST /library saves a reference. POST /duplicates accepts targetId, destinationId and title |
+| POST /attempts | Accept quizId, mode, scope, filter, count, shuffleQuestions, shuffleOptions, minutes and sourceAttemptId as applicable. Return attemptId, version, serverTime, deadlineAt and ordered items. Reject minutes in Practice |
+| GET /attempts/{id} | Return position, ordered choices, selections and permitted feedback. Never send hidden keys, provenance or private review metadata |
+| PATCH /attempts/{id} | Submit version, questionKey, selectedKeys and position. Return version and savedAt. Preserve local input on conflict |
+| POST /attempts/{id}/check | Practice only. Accept questionKey, selectedKeys and version. Lock and return feedback for that question |
+| POST /attempts/{id}/{action} | Practice supports pause and resume. Confirm abandon and manual submission with blanks. Return state or results with missed questions |
 
-Mọi thao tác đọc hoặc ghi lượt phải kiểm tra người sở hữu lượt và quyền học hiện tại. URL ảnh đã ký có thời hạn ngắn, không thể thu hồi bản đã tải về. Tác vụ hết giờ và submit dùng chung giao dịch. Thời gian trên thiết bị chỉ phục vụ hiển thị.
+## Shared context and authorization
 
-## Ngữ cảnh chung
+Drafts and previews include contexts with key, sourceCode and ordered blocks. Questions carry contextKey or null. Shared issues include contextKey and affectedQuestionNumbers. Validate same-revision references and block unresolved publication. Persist order after grouping. Return only relevant contexts once each, including on resume and review. Remap keys when duplicating.
 
-Nháp và bản xem trước nhận contexts gồm key, sourceCode, blocks theo thứ tự. Mỗi câu có contextKey hoặc null. Lỗi chung trả contextKey và affectedQuestionNumbers. Khi lưu nháp kiểm tra cùng phiên bản, khi công bố chặn tham chiếu hỏng. Tạo lượt lưu thứ tự sau khi nhóm. Khi mở, tiếp tục hoặc xem kết quả, chỉ trả các ngữ cảnh được dùng, mỗi mã một lần cùng ảnh theo quyền. Sao chép tạo ánh xạ khóa ngữ cảnh mới và cập nhật tham chiếu trên mọi câu.
+Verify attempt ownership and current access on every read and write. Revocation cannot erase downloaded images. Use short-lived signed URLs. Expiry and manual submission share one transaction. The client clock is for display only.

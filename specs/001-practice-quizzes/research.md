@@ -1,23 +1,23 @@
-# Quyết định kỹ thuật cho Study Web
+# Study Web design decisions
 
-## 1. Chi phí và lưu trữ
+## Cost and storage
 
-Chọn [Supabase Free](https://supabase.com/pricing) cho PostgreSQL và Storage riêng tư. Gói miễn phí có 500 MB cơ sở dữ liệu, 1 GB tệp, 5 GB lưu lượng ra và 5 GB lưu lượng qua bộ nhớ đệm. Dự án có thể bị tạm dừng sau một tuần không hoạt động. Đây là phương án thử nghiệm nhóm nhỏ. Không dựa vào SLA hoặc sao lưu tự động. Xuất bản sao dữ liệu và ảnh riêng, kiểm tra phục hồi trước khi dùng dữ liệu thật.
+Choose [Supabase Free](https://supabase.com/pricing) for PostgreSQL and private file storage. Planning estimates use 500 MB of database storage, 1 GB of files, 5 GB of egress and 5 GB of cached egress. A project may pause after a week of inactivity. Verify current quotas before deploying. Export database and images separately and rehearse restoration before using real data.
 
-Ví dụ 100 đề × 20 ảnh × 200 KB ≈ 400 MB. Nếu tải đủ 20 ảnh ở 1.000 lượt, riêng ảnh chiếm khoảng 4 GB truyền ra trước khi tính cache. Theo dõi từng loại quota ở mốc 70% và 90%. Xóa tệp tạm hết hạn, chỉ lưu ảnh được tham chiếu. Đo lại dung lượng bảng và chỉ mục sau khi tạo dữ liệu thử. Có thể chuyển Postgres sang nhà cung cấp khác, nhưng dùng hai nhà cung cấp cho DB và ảnh làm tăng cấu hình vận hành.
+At 100 quizzes with 20 images each averaging 200 KB, images occupy about 400 MB. Fetching 20 images in 1,000 attempts transfers about 4 GB before caching. Monitor each quota at 70% and 90%, expire temporary files and measure tables and indexes after seeding. Splitting storage and database providers increases operational work.
 
-## 2. Tài khoản và kết nối
+## Authentication and database connections
 
-[Supabase Auth](https://supabase.com/docs/guides/auth/auth-identity-linking) tự liên kết email trùng, xung đột FR-025. Chọn [Better Auth](https://better-auth.com/docs/concepts/users-accounts) với disableImplicitLinking bật, liên kết thủ công qua linkSocial sau xác thực lại và xác nhận trong hồ sơ. Không cho liên kết email khác. Dùng [username](https://better-auth.com/docs/plugins/username) cùng email/password và Google. Kiểm tra đăng ký Google không bắt buộc có tên đăng nhập. Cần OAuth client riêng. Nếu triển khai xác minh email hoặc khôi phục mật khẩu, cấu hình dịch vụ gửi thư riêng và kiểm tra hạn mức.
+[Supabase Auth](https://supabase.com/docs/guides/auth/auth-identity-linking) automatically links matching emails, conflicting with FR-025. Choose [Better Auth](https://better-auth.com/docs/concepts/users-accounts) with disableImplicitLinking enabled. Require reauthentication and profile confirmation before linkSocial. Disallow different-email linking. Combine the [username plugin](https://better-auth.com/docs/plugins/username), email/password and Google. Test first-time Google users without usernames. Configure a Google OAuth client and evaluate email service quotas before adding verification or recovery.
 
-Dùng Drizzle với postgres.js và [Supavisor transaction mode](https://supabase.com/docs/guides/database/connecting-to-postgres) cho truy vấn ngắn phía máy chủ, tắt prepared statements, dùng kết nối session riêng cho migration. Đặt bảng trong schema không công khai. Better Auth quản lý phiên nên không giả định auth.uid() của Supabase nhận diện được người học.
+Use Drizzle and postgres.js through [Supavisor transaction mode](https://supabase.com/docs/guides/database/connecting-to-postgres) with prepared statements disabled. Use a separate session connection for migrations. Isolate application tables in a private schema. Never assume Supabase auth.uid() represents a Better Auth session.
 
-## 3. Web, nhập đề và thời gian
+## Web, import and timekeeping
 
-Chọn [Next.js trên Vercel](https://vercel.com/docs/frameworks/full-stack/nextjs) cho giao diện và API cùng dự án. So với tách Express riêng, giảm số dịch vụ phải vận hành. [Giới hạn Vercel Functions](https://vercel.com/docs/functions/limitations) khiến chuyển cả ZIP qua API không phù hợp. Đọc ZIP bằng fflate trong Web Worker, giới hạn kích thước khi giải nén, tải từng ảnh lên vùng tạm qua URL ký. Dùng trình phân tích theo dòng cho cú pháp riêng, không chạy HTML. AI hoạt động ngoài website theo prompt.
+Use [Next.js on Vercel](https://vercel.com/docs/frameworks/full-stack/nextjs) to avoid operating a separate Express service. Given [function payload limits](https://vercel.com/docs/functions/limitations), unpack ZIPs with fflate in a bounded browser worker. Upload individual images directly using signed URLs. Parse the custom format by line and treat HTML as inert. Keep AI execution external.
 
-Dùng thời gian PostgreSQL cho hạn thi. [Vercel Hobby Cron](https://vercel.com/docs/schedules/cron-jobs/usage-and-pricing) không phù hợp để chốt từng lượt. Kết hợp chốt khi truy cập với [Supabase Cron](https://supabase.com/docs/guides/cron) mỗi phút để quét các lượt quá hạn. Thời điểm tính điểm là hạn thi, dù tác vụ chạy muộn. Không có tác vụ giữ dự án thức. Khi dự án bị tạm dừng, xử lý lượt quá hạn trước khi cho phép ghi lại.
+Use PostgreSQL time for deadlines. [Hobby scheduling](https://vercel.com/docs/schedules/cron-jobs/usage-and-pricing) is too infrequent for exam expiry. Check on access and run a [Supabase Cron](https://supabase.com/docs/guides/cron) sweep every minute. Apply the original deadline even after delayed jobs or service suspension. Process overdue attempts before accepting changes. Do not run keep-alive jobs.
 
-## 4. Kiểm chứng trước phát hành
+## Interface language
 
-Kiểm tra gói miễn phí thực tế trước triển khai. Thử hai phiên đồng thời, nhập ZIP ảnh lớn, thu hồi quyền, đổi thiết bị và đóng trình duyệt khi đếm giờ. Không coi hạn mức dịch vụ là kết quả đo hiệu năng.
+A local guest setting and an account preference allow offline language selection and consistent device changes. Browser-only preferences cannot follow the learner across devices. Translate application messages with stable keys. Avoid automatic content translation because a changed word can change the answer. Check catalog parity, overlapping saves, large archives, revocations, timer expiry and device changes before release.

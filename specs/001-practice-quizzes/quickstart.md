@@ -1,10 +1,10 @@
-# Kiểm chứng sau khi triển khai
+# Validation guide
 
-Đây là quy trình dự kiến. Repo hiện có tài liệu thiết kế. Chỉ chạy sau khi đã có mã nguồn, package-lock, migration và các script tương ứng.
+These scenarios are planned. Run them after the application, scripts, lockfile and migrations exist.
 
-## Chuẩn bị
+## Setup
 
-Dùng Node.js 22, npm, dự án Supabase thử nghiệm, bucket riêng và Google OAuth Web client. Cấu hình callback http://localhost:3000/api/auth/callback/google và URL tương ứng cho môi trường triển khai. Tạo .env.local từ .env.example với DATABASE_URL cho pooler, MIGRATION_DATABASE_URL cho migration, BETTER_AUTH_URL, BETTER_AUTH_SECRET, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, SUPABASE_URL, SUPABASE_SECRET_KEY và STORAGE_BUCKET. Không đưa bí mật vào Git hoặc bundle trình duyệt. Chỉ áp dụng migration vào DB thử nghiệm trống.
+Use Node.js 22, npm, a disposable Supabase project, a private bucket and a Google OAuth Web client. Configure http://localhost:3000/api/auth/callback/google and the corresponding deployment callback. Copy .env.example to .env.local. Supply DATABASE_URL for the pooler, MIGRATION_DATABASE_URL for migrations, BETTER_AUTH_URL, BETTER_AUTH_SECRET, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, SUPABASE_URL, SUPABASE_SECRET_KEY and STORAGE_BUCKET. Keep secrets out of Git and browser bundles. Use only an empty test database.
 
 ~~~sh
 npm ci
@@ -13,7 +13,7 @@ npm run db:seed:test
 npm run dev
 ~~~
 
-Ở terminal thứ hai, chạy các lệnh từ gốc repo.
+Run checks in another terminal from the repository root.
 
 ~~~sh
 npm run typecheck
@@ -24,17 +24,15 @@ npx playwright install chromium
 npm run test:e2e
 ~~~
 
-## Kịch bản và kết quả cần thấy
+## Acceptance runs
 
-1. Tạo hai tài khoản và hai môn, mỗi môn ba bài gồm nháp. Đăng xuất, quay lại và thử tài khoản khác. Không lộ hồ sơ. Thử Google trùng email, hủy rồi liên kết trong hồ sơ. Ba cách đăng nhập vào cùng thư viện sau khi xác nhận. SC-002, 007, 008, 013.
-2. Làm theo [hợp đồng nhập](contracts/import.md) với hai mẫu đính kèm, sau đó với ảnh, câu mờ, đáp án AI, tệp trùng và lời giải đảo thứ tự. Kiểm tra bộ 50 câu chỉ hiện hai câu lỗi. Mở rộng và thu gọn không làm mất chỉnh sửa. SC-009–012, 017, 019–022.
-3. Tạo câu có A và C đúng, thử C+A, A, A+B+C và bỏ trống. Chỉ C+A được điểm. Kiểm tra cả bốn tổ hợp đảo, hai bộ lọc, đề dùng chung và lời giải. Thi thử không trả đáp án sớm kể cả trong dữ liệu trang. SC-003, 018, 023.
-4. Luyện tập kiểm tra câu đầu, trả lời câu sau rồi tạm dừng. Dùng đồng hồ kiểm thử đẩy qua 24 giờ, đăng nhập thiết bị khác để tiếp tục. Chạy Thi thử 10 phút, sau 3 phút còn 7 phút. Đóng trang, thử nộp đồng thời lúc hết giờ. Chỉ ghi một kết quả. SC-006, 023, 024.
-5. Dùng ba tài khoản thử QR, URL và cấp quyền trực tiếp. Sao chép, sửa bản chính khi người khác đang làm, thu hồi từng quyền. Kiểm tra bản sao độc lập, lượt cũ giữ nội dung, từ chối truy cập sau khi hết quyền. SC-014–016.
-6. Thử ở 360 và 1280 px với câu dài, bàn phím và phóng to ảnh. Đo thời gian thực tế với 5 người theo SC-001, 004, 005, 008. Ghi số người hoàn thành, số lỗi và thời gian. Tách kết quả người dùng thật khỏi kiểm thử tự động.
+1. Create two accounts and two subjects with three quizzes each, including drafts. Test sign-out, account isolation, matching Google email, cancellation and explicit linking. All three sign-in methods should reach the same linked library. SC-002, 007, 008, 013.
+2. Follow the [import contract](contracts/import.md) with both basic samples, images, unclear text, suggested keys, duplicate files and reordered explanations. Verify the 50-question preview shows two flagged items and retains edits. SC-009–012, 017, 019–022.
+3. With A and C correct, test C+A, A, A+B+C and blank. Only C+A scores. Check all shuffle combinations, history filters and explanations. Inspect exam page data for early disclosure. SC-003, 018, 023.
+4. Check the first Practice question and answer the second without checking. Pause, advance the test clock 24 hours and resume elsewhere. A ten-minute Mock Exam must have seven minutes left after three minutes. Close the page and race submission against expiry. Expect one result. SC-006, 023, 024.
+5. Test QR, links and named grants with three accounts. Duplicate, edit during another attempt and revoke independently. Verify copy isolation, revision stability and loss of access. SC-014–016.
+6. Test a 300-character question at 360 and 1280 px with keyboard and zoom. Measure five participants under SC-001, 004, 005, 008. Record completion, errors and time separately from automated results.
+7. Import the [shared context fixture](de-context.zip). Test duplicate and missing context codes and multiple references. Retry question 2 alone, collapse and reopen the chart. Remove the chart and repair once. Reimport the [legacy sample](de-mau.zip). SC-025–026.
+8. Run all journeys in both languages. Verify default Vietnamese, guest persistence, account precedence, switching devices and separate account settings. Toggle language while reviewing unsaved edits, resuming Practice and taking a timed exam. Compare prompt text byte for byte and check error translations, time remaining and screen reader labels. SC-027–028.
 
-Đối chiếu [tiêu chí](spec.md) và [dữ liệu](data-model.md). Trước khi phát hành, đo tải và quota theo [kế hoạch](plan.md), thử phục hồi dữ liệu và ảnh vào môi trường riêng.
-
-## Kiểm tra ngữ cảnh chung
-
-Nhập [ZIP mẫu](de-context.zip) và chạy SC-025, SC-026. Thử mã trùng, mã chưa khai báo và hai tham chiếu cùng câu theo [hợp đồng](contracts/import.md). Làm sai riêng câu 2, luyện lại và kiểm tra ảnh khi mở lại. Nhập [mẫu cũ](de-mau.zip) để kiểm tra đề không có ngữ cảnh.
+Cross-check [success criteria](spec.md) and [data integrity](data-model.md). Measure load and quotas under the [plan](plan.md) and rehearse restoring data and images in isolation before release.

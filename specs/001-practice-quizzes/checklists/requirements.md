@@ -1,8 +1,8 @@
-# Specification Quality Checklist: Tạo và làm bài trắc nghiệm theo môn
+# Specification Quality Checklist: Create and Take Quizzes by Subject
 
 **Purpose**: Validate specification completeness and quality before proceeding to planning
 **Created**: 2026-12-21
-**Feature**: [Đặc tả](../spec.md)
+**Feature**: [Specification](../spec.md)
 
 ## Content Quality
 
@@ -32,13 +32,4 @@
 ## Notes
 
 - Items marked incomplete require spec updates before `$speckit-clarify` or `$speckit-plan`
-- Đã rà soát FR-001 đến FR-050 theo 11 luồng và các tình huống biên. SC-001 đến SC-026 là mục tiêu cần kiểm thử khi có sản phẩm.
-
-
-
-
-
-
-
-
-
+- Scope covers FR-001 through FR-053 across 12 stories and SC-001 through SC-028. Product validation is pending.
