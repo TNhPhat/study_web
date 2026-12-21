@@ -52,7 +52,7 @@ export function Nav({
           })}
         </nav>
         <div className="tools">
-          <button onClick={language}>
+          <button aria-label={en ? "Tiếng Việt" : "English"} onClick={language}>
             <Languages size={18} />
             {en ? "EN" : "VI"}
           </button>

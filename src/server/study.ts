@@ -4,8 +4,10 @@ import { createHash, randomBytes, randomInt } from "node:crypto";
 import { db, client } from "../db/client";
 import {
   schema,
+  parse,
   issues,
-  sensitive,
+  requiresLock,
+  mapExplanation,
   type Quiz,
 } from "../features/imports/parser";
 import { Problem } from "./http";
@@ -67,6 +69,7 @@ type Attempt = {
   blank: number;
   sourceAttemptId?: string;
   scope: string;
+  lastWrite?: string;
   updated: Date;
   abandoned?: boolean;
 };
@@ -117,11 +120,16 @@ function match(a: number[], b: number[]) {
   return a.length === b.length && a.every((k) => b.includes(k));
 }
 function view(a: Attempt & { _id: ObjectId }) {
-  const { items, _id, user, ...rest } = a;
+  const { items, _id, user, lastWrite, ...rest } = a;
+  void lastWrite;
   void user;
   return {
     ...rest,
     id: _id.toString(),
+    attemptId: _id.toString(),
+    savedAt: a.updated,
+    deadlineAt: a.deadline,
+    serverTime: new Date(),
     title: items.title,
     contexts: items.contexts,
     images: items.images,
@@ -130,6 +138,7 @@ function view(a: Attempt & { _id: ObjectId }) {
       stem: q.stem,
       context: q.context,
       options: q.options,
+      optionIds: q.optionIds,
       multiple: q.correct.length > 1,
       ...(!a.active || a.checked[i]
         ? { correct: q.correct, explanation: q.explanation }
@@ -274,17 +283,14 @@ async function start(user: string, b: Record<string, unknown>) {
     qs = shuffle([...groups.values()]).flat();
   } else qs = qs.slice(0, total);
   const questions = qs.map((q) => {
-    if (
-      !b.shuffleOptions ||
-      q.locked ||
-      sensitive([q.stem, ...q.options, q.explanation].join(" "))
-    )
-      return q;
+    if (!b.shuffleOptions || q.locked || requiresLock(q)) return q;
     const keys = shuffle(q.options.map((_, i) => i));
     return {
       ...q,
+      optionIds: keys.map((k) => q.optionIds?.[k] ?? "o" + k),
       options: keys.map((k) => q.options[k]),
       correct: q.correct.map((k) => keys.indexOf(k)),
+      explanation: mapExplanation(q.explanation, keys),
     };
   });
   const contexts = Object.fromEntries(
@@ -339,7 +345,30 @@ async function attempt(
   )
     return view(a);
   if (a.deadline && a.deadline <= new Date()) return view(await finish(a));
+  const signature =
+    b.requestId === undefined
+      ? undefined
+      : digest(
+          JSON.stringify([
+            method,
+            action,
+            z.string().min(1).max(128).parse(b.requestId),
+            b.version,
+            b.questionKey,
+            b.selectedKeys,
+            b.position,
+            b.confirm,
+          ]),
+        );
+  if (signature && signature === a.lastWrite) return view(a);
   requireThat(a.version === b.version, 409, "CONFLICT");
+  if (b.questionKey !== undefined)
+    requireThat(
+      b.questionKey === a.items.questions[a.position].id,
+      409,
+      "CONFLICT",
+    );
+  a.lastWrite = signature;
   if (action === "submit") {
     requireThat(
       b.confirm === true || a.answers.every((x) => x.length),
@@ -369,7 +398,13 @@ async function attempt(
             .min(0)
             .max(q.options.length - 1),
         )
-        .parse(b.selectedKeys);
+        .parse(
+          Array.isArray(b.selectedKeys)
+            ? b.selectedKeys.map((k) =>
+                typeof k === "string" ? q.optionIds?.indexOf(k) : k,
+              )
+            : b.selectedKeys,
+        );
       requireThat(
         !a.checked[previous] &&
           new Set(selected).size === selected.length &&
@@ -425,6 +460,12 @@ async function library(user: string) {
       ],
     })
     .toArray();
+  const profile = await db()
+    .collection("user")
+    .findOne(
+      { _id: id(user) },
+      { projection: { name: 1, interfaceLocale: 1 } },
+    );
   const visible = sheets.filter((s) => rights(user, s, grants).take);
   const results = await attempts()
     .find({
@@ -436,10 +477,20 @@ async function library(user: string) {
     .sort({ updated: -1 })
     .toArray();
   return {
+    profile: {
+      displayName: profile?.name,
+      interfaceLocale: profile?.interfaceLocale ?? "vi",
+    },
     subjects: sub.map((x) => ({
       id: x._id.toString(),
       name: x.name,
       owner: x.owner === user,
+      copy: grants.some(
+        (g) =>
+          g.target === x._id.toString() &&
+          g.owner === x.owner &&
+          g.right === "copy",
+      ),
     })),
     quizzes: visible.map((s) => {
       const perm = rights(user, s, grants);
@@ -448,6 +499,7 @@ async function library(user: string) {
     attempts: results.map((x) => ({
       id: x._id,
       quiz: x.quiz,
+      updated: x.updated,
       active: x.active,
       score: x.score,
       count: x.answers.length,
@@ -455,11 +507,7 @@ async function library(user: string) {
       mode: x.mode,
       scope: x.scope,
     })),
-    locale: (
-      await db()
-        .collection("user")
-        .findOne({ _id: id(user) })
-    )?.interfaceLocale,
+    locale: profile?.interfaceLocale,
   };
 }
 async function attachments(
@@ -473,7 +521,10 @@ async function attachments(
     const ok = await assets().updateOne(
       {
         _id: id(value),
-        state: { $in: ["ready", "attached"] },
+        $or: [
+          { state: "attached" },
+          { state: "ready", expires: { $gt: new Date() } },
+        ],
         ...(allowed.includes(value) ? {} : { owner: user }),
       },
       { $set: { state: "attached" }, $addToSet: { refs: ref } },
@@ -489,18 +540,132 @@ export async function run(
   b: Record<string, unknown>,
 ) {
   const [resource, ref, action] = path.split("/");
+  if (resource === "imports") {
+    const previews = db().collection<{
+      user: string;
+      expires: Date;
+      draftId?: string;
+      signature?: string;
+    }>("previews");
+    if (ref === "validate") {
+      const text = z.string().min(1).max(1000000).parse(b.text);
+      const extra = z
+        .string()
+        .max(1000000)
+        .parse(b.explanations ?? "");
+      const warnings: string[] = [];
+      let quiz: Quiz;
+      try {
+        quiz = schema.parse({
+          ...parse(text, extra, warnings),
+          images: b.images ?? {},
+        });
+      } catch (e) {
+        throw new Problem(
+          422,
+          e instanceof Error && /^FORMAT \d+$/.test(e.message)
+            ? e.message
+            : "INVALID",
+        );
+      }
+      const ids = [...new Set(Object.values(quiz.images))].map(id);
+      if (ids.length)
+        requireThat(
+          ids.length <= 300 &&
+            (await assets().countDocuments({
+              _id: { $in: ids },
+              owner: user,
+              $or: [
+                { state: "attached" },
+                { state: "ready", expires: { $gt: new Date() } },
+              ],
+            })) === ids.length,
+          422,
+          "MISSING",
+        );
+      const flags = issues(quiz, quiz.images);
+      const preview = await previews.insertOne({
+        user,
+        expires: new Date(Date.now() + 86400000),
+      });
+      return {
+        previewId: preview.insertedId.toString(),
+        quiz,
+        issues: flags,
+        warnings,
+        count: quiz.questions.length,
+        pending: flags.length,
+      };
+    }
+    requireThat(action === "confirm");
+    const subject = id(b.subject),
+      draft = schema.parse(b);
+    const signature = digest(
+      JSON.stringify([name.parse(b.requestId), subject, draft]),
+    );
+    return client().withSession((session) =>
+      session.withTransaction(async () => {
+        const filter = { _id: id(ref), user, expires: { $gt: new Date() } };
+        const preview = await previews.findOne(filter, { session });
+        requireThat(preview, 404, "MISSING");
+        if (preview.draftId) {
+          requireThat(preview.signature === signature, 409, "CONFLICT");
+          return {
+            id: preview.draftId,
+            draftId: preview.draftId,
+            lockVersion: 1,
+            baseRevision: 0,
+          };
+        }
+        requireThat(
+          await subjects().findOne({ _id: subject, owner: user }, { session }),
+          403,
+          "FORBIDDEN",
+        );
+        const _id = new ObjectId(),
+          draftId = _id.toString();
+        const claim = await previews.updateOne(
+          filter,
+          { $set: { draftId, signature } },
+          { session },
+        );
+        requireThat(claim.modifiedCount, 409, "CONFLICT");
+        await attachments(user, draft, [], draftId, session);
+        await quizzes().insertOne(
+          {
+            _id,
+            owner: user,
+            subject: subject.toString(),
+            draft,
+            title: draft.title,
+            key: key(draft.title),
+            version: 1,
+            edition: 0,
+          },
+          { session },
+        );
+        return { id: draftId, draftId, lockVersion: 1, baseRevision: 0 };
+      }),
+    );
+  }
   if (resource === "me") {
     if (method === "PATCH") {
-      const fields = z
+      const { displayName, ...fields } = z
         .object({
           interfaceLocale: z.enum(["vi", "en"]).optional(),
           name: name.optional(),
+          displayName: name.optional(),
         })
         .strict()
         .parse(b);
       await db()
         .collection("user")
-        .updateOne({ _id: id(user) }, { $set: fields });
+        .updateOne(
+          { _id: id(user) },
+          {
+            $set: { ...fields, ...(displayName ? { name: displayName } : {}) },
+          },
+        );
     }
     return library(user);
   }
@@ -609,24 +774,41 @@ export async function run(
           session,
         );
         if (action === "publish") {
-          const revision = await db()
-            .collection("revisions")
-            .insertOne(
-              {
-                quiz: ref,
-                edition: result.edition,
-                content: draft,
-                editor: user,
-                created: new Date(),
-              },
-              { session },
-            );
+          const revision = await db().collection("revisions").insertOne(
+            {
+              quiz: ref,
+              edition: result.edition,
+              content: draft,
+              editor: user,
+              created: new Date(),
+            },
+            { session },
+          );
           return {
             ...summary(result, true),
             revisionId: revision.insertedId.toString(),
           };
         }
-        return summary(result, true);
+        const affected = draft.questions
+          .filter((item) => {
+            const old = s.draft.questions.find((v) => v.id === item.id);
+            return (
+              !old ||
+              JSON.stringify(old) !== JSON.stringify(item) ||
+              (item.context &&
+                draft.contexts[item.context] !== s.draft.contexts[item.context])
+            );
+          })
+          .map((item) => item.id);
+        return {
+          ...summary(result, true),
+          affected: [
+            ...affected,
+            ...s.draft.questions
+              .filter((v) => !draft.questions.some((x) => x.id === v.id))
+              .map((v) => v.id),
+          ],
+        };
       }),
     );
   }
@@ -635,6 +817,7 @@ export async function run(
   if (resource === "grants") {
     if (ref) {
       const filter = { _id: id(ref), owner: user };
+      requireThat(await sharing().findOne(filter), 404, "MISSING");
       if (method === "DELETE") await sharing().deleteOne(filter);
       else if (method === "PATCH")
         await sharing().updateOne(filter, {
@@ -685,39 +868,109 @@ export async function run(
       token: targetUser ? null : token,
     };
   }
-  if (resource === "shares" && ref === "resolve") {
+  if ((resource === "shares" && ref === "resolve") || resource === "library") {
     const g = await sharing().findOneAndUpdate(
       { digest: digest(name.parse(b.token)) },
       { $addToSet: { recipients: user } },
     );
     requireThat(g, 404, "MISSING");
-    return { target: g.target };
+    return { target: g.target, right: g.right };
   }
   if (resource === "duplicates") {
-    const s = await access(user, name.parse(b.target), "copy");
-    requireThat(s.published);
-    const subject = id(b.subject);
-    requireThat(
-      await subjects().findOne({ _id: subject, owner: user }),
-      403,
-      "FORBIDDEN",
+    const target = name.parse(b.target ?? b.targetId);
+    const whole = b.kind === "subject";
+    return client().withSession((session) =>
+      session.withTransaction(async () => {
+        const subject = whole
+          ? new ObjectId()
+          : id(b.subject ?? b.destinationId);
+        let sources: (Sheet & { _id: ObjectId })[];
+        if (whole) {
+          const src = await subjects().findOne(
+            { _id: id(target) },
+            { session },
+          );
+          requireThat(
+            src &&
+              (src.owner === user ||
+                (await sharing().findOne(
+                  { target, owner: src.owner, recipients: user, right: "copy" },
+                  { session },
+                ))),
+            403,
+            "FORBIDDEN",
+          );
+          const title = name.parse(b.title);
+          sources = await quizzes()
+            .find(
+              {
+                owner: src.owner,
+                subject: target,
+                published: { $exists: true },
+              },
+              { session },
+            )
+            .toArray();
+          requireThat(sources.length, 422, "EMPTY");
+          await subjects().insertOne(
+            { _id: subject, owner: user, name: title, key: key(title) },
+            { session },
+          );
+        } else {
+          requireThat(
+            await subjects().findOne(
+              { _id: subject, owner: user },
+              { session },
+            ),
+            403,
+            "FORBIDDEN",
+          );
+          sources = [await access(user, target, "copy")];
+        }
+        let result = subject;
+        for (const source of sources) {
+          requireThat(source.published);
+          const title = name.parse(
+            whole ? source.published.title : b.title || source.published.title,
+          );
+          const draft = { ...source.published, title },
+            _id = new ObjectId();
+          await attachments(
+            user,
+            draft,
+            Object.values(draft.images),
+            _id.toString(),
+            session,
+          );
+          await quizzes().insertOne(
+            {
+              _id,
+              owner: user,
+              subject: subject.toString(),
+              title,
+              key: key(title),
+              draft,
+              published: draft,
+              version: 1,
+              edition: 1,
+            },
+            { session },
+          );
+          await db().collection("revisions").insertOne(
+            {
+              quiz: _id.toString(),
+              edition: 1,
+              content: draft,
+              editor: user,
+              created: new Date(),
+            },
+            { session },
+          );
+          if (!whole) result = _id;
+        }
+        return { id: result.toString(), count: sources.length };
+      }),
     );
-    const title = name.parse(b.title || s.published.title),
-      draft = { ...s.published, title },
-      _id = new ObjectId();
-    await attachments(user, draft, Object.values(draft.images), _id.toString());
-    await quizzes().insertOne({
-      _id,
-      owner: user,
-      subject: subject.toString(),
-      title,
-      key: key(title),
-      draft,
-      published: draft,
-      version: 1,
-      edition: 1,
-    });
-    return { id: _id.toString() };
   }
   throw new Problem(404, "MISSING");
 }

@@ -21,7 +21,7 @@ export async function uploadImage(file: File) {
   if (!check.ok) throw Error("INVALID");
   return token.id as string;
 }
-export async function loadQuiz(files: File[]) {
+export async function loadQuiz(files: File[], warnings: string[] = []) {
   if (files.length > 300 || files.reduce((n, f) => n + f.size, 0) > 50000000)
     throw Error("INVALID");
   const entries: Record<string, Uint8Array<ArrayBuffer>> = {};
@@ -44,7 +44,13 @@ export async function loadQuiz(files: File[]) {
   } else
     for (const f of files) {
       const k = f.name.endsWith(".md") ? f.name : "images/" + f.name;
-      if (f.size > 4000000 || Object.hasOwn(entries, k)) throw Error("INVALID");
+      if (
+        !/^([^/\\]+\.md|images\/[\w.-]+\.(png|jpe?g))$/i.test(k) ||
+        k.includes("..") ||
+        f.size > (k.endsWith(".md") ? 1000000 : 4000000) ||
+        Object.hasOwn(entries, k)
+      )
+        throw Error("INVALID");
       entries[k] = new Uint8Array(await f.arrayBuffer());
     }
   const names = Object.keys(entries).filter(
@@ -56,6 +62,7 @@ export async function loadQuiz(files: File[]) {
   const quiz = parse(
     decoder.decode(entries[names[0]]),
     decoder.decode(entries["giai-thich.md"]),
+    warnings,
   );
   for (const [k, v] of Object.entries(entries)) {
     if (
@@ -69,5 +76,9 @@ export async function loadQuiz(files: File[]) {
       }),
     );
   }
-  return quiz;
+  return {
+    text: decoder.decode(entries[names[0]]),
+    explanations: decoder.decode(entries["giai-thich.md"]),
+    images: quiz.images,
+  };
 }

@@ -11,7 +11,7 @@
     "test": "vitest run tests/unit",
     "test:integration": "vitest run tests/integration",
     "test:e2e": "playwright test",
-    "db:setup": "tsx --env-file-if-exists=.env.local src/db/setup.ts",
+    "db:setup": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local src/db/setup.ts",
     "db:seed:test": "tsx src/db/seed.ts",
     "local": "tsx scripts/local.ts"
   },

@@ -621,3 +621,72 @@ progress {
     font-size: 17px;
   }
 }
+h1,
+h2,
+h3,
+summary,
+label,
+button,
+.warn,
+.row > *,
+.columns > * {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.textbody p {
+  white-space: pre-wrap;
+}
+@media (max-width: 480px) {
+  .row {
+    flex-wrap: wrap;
+  }
+  .actions {
+    max-width: 100%;
+  }
+  select,
+  textarea,
+  input {
+    max-width: 100%;
+  }
+}
+.choice-edit {
+  padding: 12px;
+  border: 1px solid #dbe3f3;
+  border-radius: 14px;
+  background: white;
+  gap: 6px;
+}
+.choice-key {
+  background: #eef3ff;
+  border-color: #4264e8;
+  color: #284fcc;
+}
+.choice-edit .asset-btn,
+.asset-btn {
+  font-size: 13px;
+  color: #3156c9;
+  min-height: 30px;
+  padding: 4px 9px;
+  cursor: pointer;
+}
+.asset-btn:focus-within {
+  outline: 2px solid #3455ca;
+}
+.choice-edit .editline input:not([type="checkbox"]) {
+  min-width: 0;
+  flex: 1;
+}
+.choice-edit .editline b {
+  font-size: 13px;
+}
+@media (max-width: 480px) {
+  .choice-edit {
+    padding: 6px;
+  }
+  .choice-edit .editline {
+    flex-wrap: wrap;
+  }
+  .choice-edit .editline input:not([type="checkbox"]) {
+    flex-basis: 68%;
+  }
+}

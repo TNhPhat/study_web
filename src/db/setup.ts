@@ -15,6 +15,7 @@ export async function setup() {
     verification: [],
     quota: [],
     limits: [],
+    previews: ["user", "expires"],
   };
   for (const [name, required] of Object.entries(collections)) {
     const validator = required.length
@@ -50,6 +51,9 @@ export async function setup() {
       { user: 1, quiz: 1, mode: 1 },
       { unique: true, partialFilterExpression: { active: true } },
     );
+  await database
+    .collection("previews")
+    .createIndex({ expires: 1 }, { expireAfterSeconds: 0 });
   await database.collection("attempts").createIndex({ active: 1, deadline: 1 });
   await database
     .collection("limits")

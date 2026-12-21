@@ -69,3 +69,26 @@ it("rejects cross-origin writes, private asset reads and quota races", async () 
   expect(await privateAsset("other", ok.value)).toBeNull();
   expect(await privateAsset(owner, ok.value)).toBeNull();
 });
+it("enforces project quota and releases expired reservations exactly once", async () => {
+  const { reserve, expire } = await import("../../src/server/assets");
+  const { assets, quota } = await import("../../src/db/assets");
+  process.env.STUDY_LOCAL = "1";
+  await quota().updateOne(
+    { _id: "project" },
+    { $set: { bytes: 899999900 } },
+    { upsert: true },
+  );
+  const r = await Promise.allSettled([reserve("x", 100), reserve("y", 100)]);
+  expect(r.filter((i) => i.status === "fulfilled")).toHaveLength(1);
+  await assets().updateMany(
+    { owner: { $in: ["x", "y"] } },
+    { $set: { expires: new Date(0) } },
+  );
+  await Promise.all([expire(), expire()]);
+  expect((await quota().findOne({ _id: "project" }))?.bytes).toBe(899999900);
+});
+it("rejects non-images and oversized uploads before storage", async () => {
+  const { validateImage, reserve } = await import("../../src/server/assets");
+  await expect(validateImage(Buffer.from("<svg/>"))).rejects.toThrow();
+  await expect(reserve("z", 4000001)).rejects.toThrow();
+});

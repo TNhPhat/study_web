@@ -1,17 +1,32 @@
 import { z } from "zod";
-export const question = z.object({
-  id: z.string().regex(/^[\w-]{1,90}$/),
-  stem: z.string(),
-  options: z.array(z.string()).max(60),
-  correct: z.array(z.number().int().nonnegative()),
-  suggested: z.array(z.number().int()).optional(),
-  locked: z.boolean().default(false),
-  context: z
-    .string()
-    .regex(/^C\d+$/)
-    .optional(),
-  explanation: z.string().optional(),
-});
+export const question = z
+  .object({
+    id: z.string().regex(/^[\w-]{1,90}$/),
+    stem: z.string(),
+    optionIds: z
+      .array(z.string().regex(/^[\w-]{1,90}$/))
+      .max(60)
+      .optional(),
+    options: z.array(z.string()).max(60),
+    correct: z.array(z.number().int().nonnegative()),
+    suggested: z.array(z.number().int()).optional(),
+    locked: z.boolean().default(false),
+    context: z
+      .string()
+      .regex(/^C\d+$/)
+      .optional(),
+    explanation: z.string().optional(),
+  })
+  .refine(
+    (v) =>
+      !v.optionIds ||
+      (v.optionIds.length === v.options.length &&
+        new Set(v.optionIds).size === v.options.length),
+  )
+  .transform((v) => ({
+    ...v,
+    optionIds: v.optionIds ?? v.options.map((_, i) => "o" + i),
+  }));
 export const schema = z
   .object({
     title: z.string().trim().min(1).max(180),
@@ -28,7 +43,7 @@ export const schema = z
     (q) => new Set(q.questions.map((v) => v.id)).size === q.questions.length,
   );
 export type Quiz = z.infer<typeof schema>;
-export type Question = Quiz["questions"][number];
+export type Question = z.input<typeof question>;
 export const sensitive = (s: string) =>
   /\b(?:both|either) [A-Z] (and|or) [A-Z]|[A-Z] (?:và|hoặc) [A-Z]\b|đáp án trên|phương án trên|(?:all|none) of the above|(?:option|choice|đáp án|phương án)\s+[A-Z]\b/i.test(
     s,
@@ -63,7 +78,7 @@ export function issues(q: Quiz, images: Record<string, unknown>) {
     return flags.length ? [{ index, flags }] : [];
   });
 }
-export function parse(raw: string, extra = ""): Quiz {
+export function parse(raw: string, extra = "", warnings: string[] = []): Quiz {
   const lines = raw
     .replace(/^\uFEFF/, "")
     .trim()
@@ -77,15 +92,33 @@ export function parse(raw: string, extra = ""): Quiz {
     v: Question | undefined,
     order = false;
   const exp = new Map<number, string>();
-  const chunks = extra.split(/^## Câu (\d+)\s*$/gm);
-  if (chunks[0].trim() === "# Giải thích")
-    for (let i = 1; i < chunks.length; i += 2) {
-      const n = Number(chunks[i]);
-      exp.set(n, exp.has(n) ? "" : chunks[i + 1].trim());
+  const chunks = extra.replace(/^\uFEFF/, "").split(/^##[ \t]+/gm);
+  if (
+    extra.trim() &&
+    (chunks[0].trim() !== "# Giải thích" || chunks.length === 1)
+  )
+    warnings.push("giai-thich.md");
+  else
+    for (const chunk of chunks.slice(1)) {
+      const [title, ...body] = chunk.split(/\r?\n/);
+      const match = /^Câu (\d+)$/.exec(title.trim());
+      if (!match) {
+        warnings.push(title.slice(0, 60) || "?");
+        continue;
+      }
+      const n = Number(match[1]);
+      exp.set(n, exp.has(n) ? "" : body.join("\n").trim());
     }
   for (let i = 1; i < lines.length; i++) {
     const line = lines[i],
       s = line.trim();
+    if (!fence)
+      for (const image of line.matchAll(/!\[[^\]]*\]\(([^)]*)\)/g))
+        if (
+          !/^images\/[\w.-]+\.(png|jpe?g)$/i.test(image[1]) ||
+          image[1].includes("..")
+        )
+          throw error(i + 1);
     if (s.startsWith("```")) fence = !fence;
     if (!fence) {
       if (!s) continue;
@@ -152,11 +185,56 @@ export function parse(raw: string, extra = ""): Quiz {
     else throw error(i + 1);
   }
   if (fence || !questions.length) throw error(lines.length);
+  for (const [n, value] of exp)
+    if (!value || n < 1 || n > questions.length) warnings.push(String(n));
   for (const item of questions) {
     item.stem = item.stem.trim();
-    item.locked ||= sensitive(
-      [item.stem, ...item.options, item.explanation].join(" "),
-    );
+    item.locked ||= requiresLock(item);
   }
   return schema.parse({ title: lines[0].slice(2), questions, contexts });
+}
+
+// Preserve citations and the original publication. Keys are original indices in display order.
+const reference =
+  /((?:[Đđ]áp án|[Pp]hương án|[Oo]ption|[Cc]hoice)[ \t]+)([A-Z])(?![\p{L}\d])/gu;
+const citation = /^\s*(?:Nguồn|Source):/iu;
+export function requiresLock(q: Question) {
+  if (q.locked || sensitive([q.stem, ...q.options].join(" "))) return true;
+  return (q.explanation || "").split("\n").some((line) => {
+    if (citation.test(line)) return false;
+    const rest = line.replace(reference, (text, _, letter: string) =>
+      letter.charCodeAt(0) - 65 < q.options.length ? "" : text,
+    );
+    return sensitive(rest) || /(?:^|[^\p{L}\d])[A-Z](?![\p{L}\d])/u.test(rest);
+  });
+}
+export function mapExplanation(value: string | undefined, keys: number[]) {
+  return value
+    ?.split("\n")
+    .map((line) =>
+      citation.test(line)
+        ? line
+        : line.replace(reference, (original, prefix, letter: string) => {
+            const i = keys.indexOf(letter.charCodeAt(0) - 65);
+            return i < 0 ? original : prefix + String.fromCharCode(i + 65);
+          }),
+    )
+    .join("\n");
+}
+export function moveOption(q: Question, index: number, delta: number) {
+  const order = q.options.map((_, i) => i);
+  if (delta === 0) order.splice(index, 1);
+  else if (order[index + delta] !== undefined)
+    [order[index], order[index + delta]] = [order[index + delta], order[index]];
+  const remap = (a: number[]) =>
+    a.map((k) => order.indexOf(k)).filter((k) => k >= 0);
+  const ids = q.optionIds ?? q.options.map((_, i) => "o" + i);
+  return {
+    ...q,
+    options: order.map((k) => q.options[k]),
+    optionIds: order.map((k) => ids[k]),
+    correct: remap(q.correct),
+    suggested: q.suggested && remap(q.suggested),
+    explanation: mapExplanation(q.explanation, order),
+  };
 }

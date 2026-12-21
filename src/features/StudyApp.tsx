@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useEffectEvent } from "react";
 import { createAuthClient } from "better-auth/react";
 import { usernameClient } from "better-auth/client/plugins";
 import {
@@ -24,7 +24,12 @@ import {
 import QRCode from "qrcode";
 import { Brand, Nav } from "@/features/Nav";
 import { messages } from "@/i18n";
-import { issues, type Question, type Quiz } from "@/features/imports/parser";
+import {
+  moveOption,
+  issues,
+  type Question,
+  type Quiz,
+} from "@/features/imports/parser";
 import { loadQuiz, uploadImage } from "@/features/imports/load";
 const auth = createAuthClient({ plugins: [usernameClient()] });
 type Versions = { lockVersion: number; baseRevision: number };
@@ -40,6 +45,7 @@ type Sheet = Versions & {
   published: boolean;
 };
 type Summary = {
+  updated?: string;
   id: string;
   quiz: string;
   count: number;
@@ -70,15 +76,23 @@ type Attempt = {
   images: Quiz["images"];
 };
 type Library = {
-  subjects: { id: string; name: string; owner: boolean }[];
+  subjects: { id: string; name: string; owner: boolean; copy?: boolean }[];
   quizzes: Sheet[];
   attempts: Summary[];
   locale?: string;
 };
-type Draft = Quiz & Partial<Versions> & { id?: string; owner?: boolean };
+type Write = { path: string; body: object; method: string };
+type Draft = Quiz &
+  Partial<Versions> & {
+    id?: string;
+    owner?: boolean;
+    previewId?: string;
+    requestId?: string;
+  };
 type Grant = { _id: string; email?: string; target: string; right: string };
 const empty: Library = { subjects: [], quizzes: [], attempts: [] };
-const blank = (): Question => ({
+const blank = (): Quiz["questions"][number] => ({
+  optionIds: [crypto.randomUUID(), crypto.randomUUID()],
   id: crypto.randomUUID(),
   stem: "",
   options: ["", ""],
@@ -138,6 +152,8 @@ function Text({ value, images }: { value: string; images: Quiz["images"] }) {
               href={"/api/assets/" + images[m[2]]}
               onClick={(e) => e.stopPropagation()}
             >
+              {/* Private URLs require the viewer's session cookie. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={"/api/assets/" + images[m[2]]} alt={m[1] || m[2]} />
             </a>
           );
@@ -155,6 +171,7 @@ export default function Home({ google }: { google: boolean }) {
     [busy, B] = useState(false),
     [signup, R] = useState(false),
     [subject, U] = useState(""),
+    [unsaved, setUnsaved] = useState<Write>(),
     [draft, D] = useState<Draft>(),
     [remote, setRemote] = useState<Draft>(),
     [full, F] = useState(false),
@@ -173,6 +190,8 @@ export default function Home({ google }: { google: boolean }) {
     [qr, Z] = useState(""),
     [grants, V] = useState<Grant[]>([]),
     [now, N] = useState(0),
+    [notices, setNotices] = useState<string[]>([]),
+    [copied, setCopied] = useState(""),
     [edited, C] = useState(false);
   const pending = useRef(false);
   const t = (vi: string, eng: string) => (en ? eng : vi);
@@ -187,6 +206,13 @@ export default function Home({ google }: { google: boolean }) {
     } catch (e) {
       const code = e instanceof Error ? e.message : "ERROR";
       const m = messages[en ? "en" : "vi"];
+      if (code.startsWith("FORMAT ")) {
+        Err(
+          t("Sai cấu trúc ở dòng ", "Invalid structure at line ") +
+            code.slice(7),
+        );
+        return;
+      }
       Err(
         m[code as keyof typeof m] ||
           (
@@ -200,7 +226,9 @@ export default function Home({ google }: { google: boolean }) {
               STORAGE: t("Chưa cấu hình kho ảnh", "Storage is not configured"),
             } as Record<string, string>
           )[code] ||
-          code,
+          (en
+            ? code
+            : "Không thể hoàn tất. Hãy kiểm tra thông tin và thử lại."),
       );
     } finally {
       pending.current = false;
@@ -218,15 +246,40 @@ export default function Home({ google }: { google: boolean }) {
   useEffect(() => {
     document.documentElement.lang = en ? "en" : "vi";
   }, [en]);
+  const shareError = useEffectEvent(() =>
+    Err(
+      t(
+        "Liên kết không còn hiệu lực hoặc không thể tải dữ liệu.",
+        "Link unavailable or data could not be loaded.",
+      ),
+    ),
+  );
+  const leaveForShare = useEffectEvent(
+    () =>
+      !unsaved &&
+      (!edited ||
+        confirm(
+          t(
+            "Bỏ thay đổi chưa lưu để mở liên kết?",
+            "Discard unsaved edits to open the link?",
+          ),
+        )),
+  );
   useEffect(() => {
     if (!who) return;
     let active = true;
     async function sync() {
       const token = new URLSearchParams(location.hash.slice(1)).get("share");
-      const result = token
-        ? await api<{ target: string }>("shares/resolve", { token })
-        : null;
-      if (token) history.replaceState({}, "", "/");
+      let result: { target: string } | null = null;
+      if (token) {
+        history.replaceState({}, "", "/");
+        if (!leaveForShare()) return;
+        try {
+          result = await api<{ target: string }>("shares/resolve", { token });
+        } catch {
+          if (active) shareError();
+        }
+      }
       const l = await api<Library>("me");
       if (!active) return;
       L(l);
@@ -238,6 +291,11 @@ export default function Home({ google }: { google: boolean }) {
           "PATCH",
         );
       if (result) {
+        C(false);
+        Err("");
+        Y(undefined);
+        M(false);
+        T(false);
         const item = l.quizzes.find((x) => x.id === result.target);
         if (item) {
           Q(item);
@@ -248,21 +306,70 @@ export default function Home({ google }: { google: boolean }) {
         }
       }
     }
-    sync().catch((e) => Err(e.message));
+    const load = () =>
+      void sync().catch(() => {
+        if (active) shareError();
+      });
+    const onHash = () => {
+      if (location.hash.startsWith("#share=")) load();
+    };
+    window.addEventListener("hashchange", onHash);
+    load();
     return () => {
+      window.removeEventListener("hashchange", onHash);
       active = false;
     };
   }, [who]);
-  function language() {
+  const switching = useRef(false);
+  async function language() {
+    if (switching.current) return;
+    switching.current = true;
     const next = !en;
-    E(next);
-    localStorage.setItem("lang", next ? "en" : "vi");
-    if (who)
-      void safe(() =>
-        api("me", { interfaceLocale: next ? "en" : "vi" }, "PATCH"),
-      );
+    try {
+      if (who)
+        await api("me", { interfaceLocale: next ? "en" : "vi" }, "PATCH");
+      localStorage.setItem("lang", next ? "en" : "vi");
+      E(next);
+    } catch {
+      Err(t("Không thể lưu ngôn ngữ", "Could not save language preference"));
+    } finally {
+      switching.current = false;
+    }
   }
+  function submitWrite(write: Write) {
+    return safe(async () => {
+      let next: Attempt;
+      try {
+        next = await api<Attempt>(write.path, write.body, write.method);
+      } catch (err) {
+        setUnsaved(write);
+        throw err;
+      }
+      setUnsaved(undefined);
+      play(next);
+      if (!next.active) await refresh();
+    });
+  }
+  const reconnect = useEffectEvent(() => {
+    if (unsaved && screen === "play" && !pending.current)
+      void submitWrite(unsaved);
+  });
+  useEffect(() => {
+    if (!unsaved) return;
+    const retry = () => reconnect();
+    const guard = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = true;
+    };
+    window.addEventListener("online", retry);
+    window.addEventListener("beforeunload", guard);
+    return () => {
+      window.removeEventListener("online", retry);
+      window.removeEventListener("beforeunload", guard);
+    };
+  }, [unsaved]);
   function go(s: string) {
+    if (screen === "play" && (unsaved || pending.current)) return;
     if (
       edited &&
       !confirm(t("Bỏ thay đổi chưa lưu?", "Discard unsaved edits?"))
@@ -275,6 +382,7 @@ export default function Home({ google }: { google: boolean }) {
     if (who) void refresh().catch(() => Err("ERROR"));
   }
   function play(a: Attempt) {
+    setUnsaved(undefined);
     A(a);
     S(a.active ? "play" : "score");
     N(Date.now());
@@ -287,20 +395,23 @@ export default function Home({ google }: { google: boolean }) {
       });
     play(a);
   }
+  const checkExpired = useEffectEvent(
+    (id: string) => void safe(() => openAttempt(id)),
+  );
   const deadline = attempt?.deadline;
   useEffect(() => {
     if (!deadline || screen !== "play" || !attempt) return;
     const interval = setInterval(() => {
       N(Date.now());
       if (Date.now() >= Date.parse(deadline) && !pending.current)
-        void safe(() => openAttempt(attempt.id));
+        checkExpired(attempt.id);
     }, 1000);
     return () => clearInterval(interval);
   }, [deadline, screen, attempt]);
   const warn = error && (
     <div role="alert" className="warn row">
       {error}
-      <button aria-label="Close" onClick={() => Err("")}>
+      <button aria-label={t("Đóng", "Close")} onClick={() => Err("")}>
         <X size={16} />
       </button>
     </div>
@@ -452,7 +563,8 @@ export default function Home({ google }: { google: boolean }) {
     S("share");
     void safe(async () => V(await api<Grant[]>("grants")));
   }
-  function edit(q: Draft, expanded = false) {
+  function edit(q: Draft, expanded = false, warnings: string[] = []) {
+    setNotices(warnings);
     setRemote(undefined);
     D(q);
     F(expanded);
@@ -516,6 +628,7 @@ export default function Home({ google }: { google: boolean }) {
           )}
           {q.copy && !q.owner && (
             <button
+              aria-label={t("Sao chép bài", "Duplicate quiz")}
               onClick={() =>
                 safe(async () => {
                   const dest = prompt(
@@ -692,19 +805,44 @@ export default function Home({ google }: { google: boolean }) {
         {heading(
           current?.name || "",
           list.length + " " + t("bài trắc nghiệm", "quizzes"),
-          current?.owner && (
-            <>
-              {list.some((q) => q.published) && (
-                <button className="secondary" onClick={() => share(subject)}>
-                  <Share2 size={16} />
-                  {t("Chia sẻ môn", "Share subject")}
+          current?.copy && !current.owner ? (
+            <button
+              className="primary"
+              onClick={() =>
+                safe(async () => {
+                  const title = prompt(
+                    t("Tên môn mới", "New subject name"),
+                    current.name,
+                  );
+                  if (!title?.trim()) return;
+                  const dest = await api<{ id: string }>("duplicates", {
+                    kind: "subject",
+                    target: subject,
+                    title,
+                  });
+                  await refresh();
+                  U(dest.id);
+                })
+              }
+            >
+              <Copy size={16} />
+              {t("Sao chép môn", "Duplicate subject")}
+            </button>
+          ) : (
+            current?.owner && (
+              <>
+                {list.some((q) => q.published) && (
+                  <button className="secondary" onClick={() => share(subject)}>
+                    <Share2 size={16} />
+                    {t("Chia sẻ môn", "Share subject")}
+                  </button>
+                )}
+                <button className="primary" onClick={() => S("add")}>
+                  <Plus size={17} />
+                  {t("Thêm bài", "Add quiz")}
                 </button>
-              )}
-              <button className="primary" onClick={() => S("add")}>
-                <Plus size={17} />
-                {t("Thêm bài", "Add quiz")}
-              </button>
-            </>
+              </>
+            )
           ),
         )}
         <div className="stack">
@@ -757,7 +895,23 @@ export default function Home({ google }: { google: boolean }) {
                 onChange={(e) => {
                   const files = Array.from(e.target.files || []);
                   e.target.value = "";
-                  void safe(async () => edit(await loadQuiz(files)));
+                  void safe(async () => {
+                    const warnings: string[] = [];
+                    const input = await loadQuiz(files, warnings);
+                    const result = await api<{ quiz: Quiz; previewId: string }>(
+                      "imports/validate",
+                      input,
+                    );
+                    edit(
+                      {
+                        ...result.quiz,
+                        previewId: result.previewId,
+                        requestId: crypto.randomUUID(),
+                      },
+                      false,
+                      warnings,
+                    );
+                  });
                 }}
               />
               <span className="btn">
@@ -830,10 +984,15 @@ export default function Home({ google }: { google: boolean }) {
                 <button
                   className="secondary"
                   onClick={() =>
-                    safe(() => navigator.clipboard.writeText(promptText))
+                    safe(async () => {
+                      await navigator.clipboard.writeText(promptText);
+                      setCopied(promptText);
+                    })
                   }
                 >
-                  {t("Sao chép prompt", "Copy prompt")}
+                  {copied === promptText
+                    ? t("Đã sao chép", "Copied")
+                    : t("Sao chép prompt", "Copy prompt")}
                 </button>
               </>
             )}
@@ -855,6 +1014,88 @@ export default function Home({ google }: { google: boolean }) {
           i === k ? { ...item, ...patch } : item,
         ),
       });
+    function imageInput(
+      target: { context?: string; id?: string; option?: number },
+      value: string,
+    ) {
+      const insert = (replace?: string) => (
+        <label key={replace || "add"} className="btn asset-btn">
+          {replace
+            ? t("Thay ảnh", "Replace image")
+            : target.option !== undefined
+              ? t("Ảnh phương án", "Choice image")
+              : t("Chèn ảnh", "Insert image")}
+          <input
+            type="file"
+            className="sr-only"
+            accept="image/png,image/jpeg"
+            disabled={busy}
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = "";
+              if (!file) return;
+              void safe(async () => {
+                const key =
+                  "images/" +
+                  crypto.randomUUID() +
+                  (file.type === "image/png" ? ".png" : ".jpg");
+                const asset = await uploadImage(file);
+                const append = (text: string) =>
+                  replace
+                    ? text.replaceAll("(" + replace + ")", "(" + key + ")")
+                    : (text ? text + " " : "") +
+                      "![" +
+                      (target.context || "image") +
+                      "](" +
+                      key +
+                      ")";
+                D((prev) => {
+                  if (!prev) return prev;
+                  const contexts = { ...prev.contexts };
+                  if (target.context)
+                    contexts[target.context] = append(
+                      contexts[target.context] || "",
+                    );
+                  const questions = prev.questions.map((v) =>
+                    v.id !== target.id
+                      ? v
+                      : target.option === undefined
+                        ? { ...v, stem: append(v.stem) }
+                        : {
+                            ...v,
+                            options: v.options.map((s, i) =>
+                              i === target.option ? append(s) : s,
+                            ),
+                          },
+                  );
+                  const used = JSON.stringify([contexts, questions]);
+                  const images = Object.fromEntries(
+                    Object.entries({ ...prev.images, [key]: asset }).filter(
+                      ([path]) => used.includes("(" + path + ")"),
+                    ),
+                  );
+                  return { ...prev, contexts, questions, images };
+                });
+                C(true);
+              });
+            }}
+          />
+        </label>
+      );
+      return (
+        <div className="actions">
+          {insert()}
+          {Array.from(
+            new Set(
+              Array.from(
+                value.matchAll(/!\[[^\]]*\]\((images\/[^)]+)\)/g),
+                (m) => m[1],
+              ),
+            ),
+          ).map((path) => insert(path))}
+        </div>
+      );
+    }
     function review(value: string, replace: (next: string) => void) {
       return Array.from(
         value.matchAll(/\{\{AI\|([^|{}]+)\|([^|{}]+)\}\}/g),
@@ -891,9 +1132,12 @@ export default function Home({ google }: { google: boolean }) {
         const saved = await api<Sheet>(
           q.id
             ? "quizzes/" + q.id + "/draft"
-            : "subjects/" + subject + "/quizzes",
+            : q.previewId
+              ? "imports/" + q.previewId + "/confirm"
+              : "subjects/" + subject + "/quizzes",
           {
             ...q,
+            subject,
             override: override
               ? {
                   lockVersion: override.lockVersion,
@@ -957,6 +1201,38 @@ export default function Home({ google }: { google: boolean }) {
               {t("Hoàn tất", "Publish")}
             </button>
           </>,
+        )}
+        {notices.length > 0 && (
+          <div role="status" className="warn">
+            {t(
+              "Đã bỏ qua lời giải trùng, trống, sai định dạng hoặc không khớp ở mục ",
+              "Skipped duplicate, empty, malformed or unmatched explanations in sections ",
+            )}
+            {notices.join(", ")}.{" "}
+            {t(
+              "Bạn có thể bổ sung trong Xem tất cả.",
+              "Use Expand all to add them manually.",
+            )}
+          </div>
+        )}
+        {q.questions.some((x) => x.explanation) && (
+          <details className="panel">
+            <summary>
+              {t("Lời giải đã nhập", "Imported explanations")} (
+              {q.questions.filter((x) => x.explanation).length})
+            </summary>
+            {q.questions.map(
+              (x, i) =>
+                x.explanation && (
+                  <div className="textbody" key={x.id}>
+                    <b>
+                      {t("Câu", "Question")} {i + 1}
+                    </b>
+                    <p>{x.explanation}</p>
+                  </div>
+                ),
+            )}
+          </details>
         )}
         {remote && (
           <section className="panel stack" role="alert">
@@ -1090,7 +1366,14 @@ export default function Home({ google }: { google: boolean }) {
                   <h3>
                     {t("Ngữ cảnh", "Context")} {k}
                   </h3>
+                  <small>
+                    {t("Dùng cho câu ", "Used by questions ")}
+                    {q.questions
+                      .flatMap((item, n) => (item.context === k ? [n + 1] : []))
+                      .join(", ") || "—"}
+                  </small>
                   <Text value={s} images={q.images} />
+                  {imageInput({ context: k }, s)}
                   {review(s, (text) =>
                     change({ contexts: { ...q.contexts, [k]: text } }),
                   )}
@@ -1108,30 +1391,35 @@ export default function Home({ google }: { google: boolean }) {
           {q.questions.map((v, i) => {
             const problem = flags.find((f) => f.index === i);
             if (!full && !problem) return null;
-            const apply = (index: number, delta: number) => {
-              const order = v.options.map((_, j) => j);
-              if (delta === 0) order.splice(index, 1);
-              else {
-                const n = index + delta;
-                if (n < 0 || n >= order.length) return;
-                [order[index], order[n]] = [order[n], order[index]];
-              }
-              update(i, {
-                options: order.map((j) => v.options[j]),
-                correct: v.correct
-                  .map((j) => order.indexOf(j))
-                  .filter((j) => j >= 0),
-                suggested: v.suggested
-                  ?.map((j) => order.indexOf(j))
-                  .filter((j) => j >= 0),
-              });
-            };
+            const apply = (index: number, delta: number) =>
+              update(i, moveOption(v, index, delta));
             return (
               <section key={v.id} className="panel stack">
                 <div className="row">
                   <h3>
                     {t("Câu", "Question")} {i + 1}
                   </h3>
+                  <div className="actions">
+                    {[-1, 1].map((delta) => (
+                      <button
+                        key={delta}
+                        disabled={!q.questions[i + delta]}
+                        aria-label={
+                          delta < 0
+                            ? t("Đưa câu lên", "Move question up")
+                            : t("Đưa câu xuống", "Move question down")
+                        }
+                        onClick={() => {
+                          const questions = [...q.questions];
+                          questions.splice(i, 1);
+                          questions.splice(i + delta, 0, v);
+                          change({ questions });
+                        }}
+                      >
+                        {delta < 0 ? "↑" : "↓"}
+                      </button>
+                    ))}
+                  </div>
                   <button
                     onClick={() =>
                       change({ questions: q.questions.filter((x) => x !== v) })
@@ -1163,7 +1451,11 @@ export default function Home({ google }: { google: boolean }) {
                       .join(" · ")}
                   </div>
                 )}
-                {v.context && <small>{v.context}</small>}
+                {v.context && (
+                  <small>
+                    {t("Dữ liệu chung", "Shared context")} · {v.context}
+                  </small>
+                )}
                 {(v.stem.includes("![") || v.stem.includes("{{AI")) && (
                   <Text value={v.stem} images={q.images} />
                 )}
@@ -1192,7 +1484,13 @@ export default function Home({ google }: { google: boolean }) {
                   {t("Đánh dấu các đáp án đúng", "Mark all correct choices")}
                 </b>
                 {v.options.map((s, j) => (
-                  <div className="stack" key={j}>
+                  <div
+                    className={
+                      "stack choice-edit" +
+                      (v.correct.includes(j) ? " choice-key" : "")
+                    }
+                    key={v.optionIds?.[j] ?? j}
+                  >
                     {(s.includes("![") || s.includes("{{AI")) && (
                       <Text value={s} images={q.images} />
                     )}
@@ -1201,7 +1499,9 @@ export default function Home({ google }: { google: boolean }) {
                         options: v.options.map((x, k) => (k === j ? text : x)),
                       }),
                     )}
+                    {imageInput({ id: v.id, option: j }, s)}
                     <div className="editline">
+                      <b>{String.fromCharCode(65 + j)}</b>
                       <input
                         aria-label={t("Đáp án đúng ", "Key ") + (j + 1)}
                         type="checkbox"
@@ -1226,9 +1526,24 @@ export default function Home({ google }: { google: boolean }) {
                           })
                         }
                       />
-                      <button onClick={() => apply(j, -1)}>↑</button>
-                      <button onClick={() => apply(j, 1)}>↓</button>
-                      <button onClick={() => apply(j, 0)}>×</button>
+                      <button
+                        aria-label={t("Chuyển lên", "Move up")}
+                        onClick={() => apply(j, -1)}
+                      >
+                        ↑
+                      </button>
+                      <button
+                        aria-label={t("Chuyển xuống", "Move down")}
+                        onClick={() => apply(j, 1)}
+                      >
+                        ↓
+                      </button>
+                      <button
+                        aria-label={t("Xóa phương án", "Remove option")}
+                        onClick={() => apply(j, 0)}
+                      >
+                        ×
+                      </button>
                     </div>
                   </div>
                 ))}
@@ -1246,45 +1561,19 @@ export default function Home({ google }: { google: boolean }) {
                 <div className="actions">
                   <button
                     className="link"
-                    onClick={() => update(i, { options: [...v.options, ""] })}
+                    onClick={() =>
+                      update(i, {
+                        optionIds: [
+                          ...(v.optionIds ?? v.options.map((_, k) => "o" + k)),
+                          crypto.randomUUID(),
+                        ],
+                        options: [...v.options, ""],
+                      })
+                    }
                   >
                     + {t("Phương án", "Choice")}
                   </button>
-                  <label className="btn">
-                    {t("Chèn ảnh", "Insert image")}
-                    <input
-                      type="file"
-                      className="sr-only"
-                      accept=".png,.jpg,.jpeg"
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        if (file)
-                          void safe(async () => {
-                            const filekey =
-                              "images/" +
-                              crypto.randomUUID() +
-                              "." +
-                              (file.type === "image/png" ? "png" : "jpg");
-                            const image = await uploadImage(file);
-                            change({
-                              images: { ...q.images, [filekey]: image },
-                              questions: q.questions.map((item, k) =>
-                                i === k
-                                  ? {
-                                      ...item,
-                                      stem:
-                                        item.stem +
-                                        "\n![image](" +
-                                        filekey +
-                                        ")",
-                                    }
-                                  : item,
-                              ),
-                            });
-                          });
-                      }}
-                    />
-                  </label>
+                  {imageInput({ id: v.id }, v.stem)}
                   <label>
                     <input
                       type="checkbox"
@@ -1490,16 +1779,39 @@ export default function Home({ google }: { google: boolean }) {
       0,
       Math.ceil((Date.parse(a.deadline || "") - now) / 1000),
     );
-    const send = (suffix: string, payload: object = {}) =>
-      safe(async () => {
-        const next = await api<Attempt>(
-          root + suffix,
-          { version: a.version, ...payload },
-          suffix ? "POST" : "PATCH",
-        );
-        play(next);
-        if (!next.active) await refresh();
-      });
+    const send = (
+      suffix: string,
+      payload: {
+        selectedKeys?: number[];
+        position?: number;
+        confirm?: boolean;
+      } = {},
+    ) => {
+      if (unsaved || pending.current) return;
+      const question = a.questions[i];
+      const body = {
+        version: a.version,
+        questionKey: question.id,
+        ...payload,
+        requestId: crypto.randomUUID(),
+        selectedKeys: payload.selectedKeys?.map(
+          (k) => question.optionIds?.[k] ?? k,
+        ),
+      };
+      const write = {
+        path: root + suffix,
+        body,
+        method: suffix ? "POST" : "PATCH",
+      };
+      if (payload.selectedKeys)
+        A({
+          ...a,
+          answers: a.answers.map((ans, j) =>
+            j === i ? payload.selectedKeys! : ans,
+          ),
+        });
+      return submitWrite(write);
+    };
     function render(j: number) {
       const v = a.questions[j],
         checked = !!v.correct,
@@ -1597,7 +1909,7 @@ export default function Home({ google }: { google: boolean }) {
               {v.explanation && (
                 <details open>
                   <summary>{t("Giải thích", "Explanation")}</summary>
-                  <p>{v.explanation}</p>
+                  <p className="textbody">{v.explanation}</p>
                 </details>
               )}
             </div>
@@ -1638,13 +1950,48 @@ export default function Home({ google }: { google: boolean }) {
     const item = find(a.quiz);
     content = a.active ? (
       <>
+        {unsaved && (
+          <section className="panel stack" role="status">
+            <b>
+              {t(
+                "Chưa lưu được thay đổi. Giữ trang này mở để thử lại khi có mạng.",
+                "Unsaved changes. Keep this tab open to retry when online.",
+              )}
+            </b>
+            <div className="actions">
+              <button
+                className="primary"
+                disabled={busy}
+                onClick={() => submitWrite(unsaved)}
+              >
+                {t("Thử lưu lại", "Retry save")}
+              </button>
+              <button
+                disabled={busy}
+                onClick={() => {
+                  if (
+                    confirm(
+                      t(
+                        "Bỏ thay đổi chưa lưu và tải lại tiến độ?",
+                        "Discard unsaved changes and reload progress?",
+                      ),
+                    )
+                  )
+                    void safe(() => openAttempt(a.id));
+                }}
+              >
+                {t("Tải lại tiến độ", "Reload progress")}
+              </button>
+            </div>
+          </section>
+        )}
         {heading(
           a.title,
           practice ? t("Luyện tập", "Practice") : t("Thi thử", "Mock Exam"),
           practice ? (
             <button
               className="secondary"
-              disabled={busy}
+              disabled={busy || !!unsaved}
               onClick={() =>
                 safe(async () => {
                   const result = await api<Attempt>(root + "/pause", {
@@ -1660,14 +2007,18 @@ export default function Home({ google }: { google: boolean }) {
               {t("Tạm dừng", "Pause")}
             </button>
           ) : a.deadline ? (
-            <b className="actions warn">
+            <b
+              role="timer"
+              aria-label={t("Thời gian còn lại", "Time remaining")}
+              className="actions warn"
+            >
               <Timer />
               {Math.floor(remaining / 60)}:
               {String(remaining % 60).padStart(2, "0")}
             </b>
           ) : null,
         )}
-        <div className="player">
+        <div className="player" inert={!!unsaved}>
           {render(i)}
           <aside className="panel stack">
             <div className="row">
@@ -1723,6 +2074,14 @@ export default function Home({ google }: { google: boolean }) {
           a.title,
           item && (
             <>
+              {!a.wrong.length && (
+                <span>
+                  {t(
+                    "Không có câu sai để làm lại.",
+                    "No incorrect answers to retry.",
+                  )}
+                </span>
+              )}
               {a.wrong.length > 0 && (
                 <button className="primary" onClick={() => setup(item, a)}>
                   {t(
@@ -1772,7 +2131,7 @@ export default function Home({ google }: { google: boolean }) {
                 e.preventDefault();
                 const f = new FormData(e.currentTarget);
                 void safe(async () => {
-                  await api("me", { name: f.get("name") }, "PATCH");
+                  await api("me", { displayName: f.get("name") }, "PATCH");
                   location.reload();
                 });
               }}
@@ -1824,6 +2183,15 @@ export default function Home({ google }: { google: boolean }) {
               <div>
                 <h3>{find(a.quiz)?.title}</h3>
                 <small>
+                  {a.updated && (
+                    <time dateTime={a.updated}>
+                      {new Intl.DateTimeFormat(en ? "en-US" : "vi-VN", {
+                        dateStyle: "medium",
+                        timeStyle: "short",
+                      }).format(new Date(a.updated))}{" "}
+                      ·{" "}
+                    </time>
+                  )}
                   {a.mode === "practice"
                     ? t("Luyện tập", "Practice")
                     : t("Thi thử", "Mock Exam")}{" "}
@@ -1909,10 +2277,19 @@ export default function Home({ google }: { google: boolean }) {
                 />
                 <button
                   type="button"
-                  onClick={() => navigator.clipboard.writeText(link)}
+                  onClick={() =>
+                    safe(async () => {
+                      await navigator.clipboard.writeText(link);
+                      setCopied(link);
+                    })
+                  }
                 >
-                  {t("Sao chép liên kết", "Copy link")}
+                  {copied === link
+                    ? t("Đã sao chép", "Copied")
+                    : t("Sao chép liên kết", "Copy link")}
                 </button>
+                {/* QR codes are generated as local data URLs. */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img alt="QR" src={qr} />
               </>
             )}

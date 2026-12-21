@@ -13,7 +13,7 @@ async function handle(
       GET: /^(prompts|me|subjects|subjects\/\w+\/quizzes|grants|quizzes\/\w+\/draft|attempts\/\w+)$/,
       PATCH: /^(me|quizzes\/\w+\/draft|attempts\/\w+|grants\/\w+)$/,
       DELETE: /^grants\/\w+$/,
-      POST: /^(subjects|subjects\/\w+\/quizzes|quizzes\/\w+\/publish|attempts|attempts\/\w+\/(check|pause|resume|submit|abandon)|grants|shares\/resolve|duplicates)$/,
+      POST: /^(library|imports\/validate|imports\/\w+\/confirm|subjects|subjects\/\w+\/quizzes|quizzes\/\w+\/publish|attempts|attempts\/\w+\/(check|pause|resume|submit|abandon)|grants|shares\/resolve|duplicates)$/,
     };
     if (!routes[r.method]?.test(path)) throw new Problem(405, "INVALID");
     if (path === "prompts") {

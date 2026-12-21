@@ -2,6 +2,8 @@
 
 Read [spec.md](spec.md), [plan.md](plan.md), [data model](data-model.md), [API](contracts/api.md), [import grammar](contracts/import.md), [research](research.md) and [quickstart](quickstart.md). Paths below are repository-relative. [Figma screens](https://www.figma.com/design/DPzwtK2JKKOBOGViy2aW6B?node-id=2-2) illustrate key states. Use the specification for behavior. Keep Vietnamese prompts unchanged. Every story includes localized labels, keyboard navigation and mobile layouts.
 
+See the [implementation audit](validation.md) for actual module locations, local evidence and outstanding validation. Tasks are tracked by behavior across consolidated files.
+
 ## Phase 1 — Setup
 
 - [X] T001 Initialize Next.js App Router, React, strict TypeScript and Tailwind in place. Preserve specs/ and pin compatible dependencies from plan.md in package.json and package-lock.json.
@@ -26,12 +28,12 @@ Read [spec.md](spec.md), [plan.md](plan.md), [data model](data-model.md), [API](
 
 **Requires** Foundation. **Independent check** With owner fixtures, create two subjects, reject normalized duplicates and reload counts.
 
-- [ ] T011 [P] [US1] Write failing contract tests for subjects covering valid input and denied or invalid requests in tests/integration/subjects.test.ts.
+- [X] T011 [P] [US1] Write failing contract tests for subjects covering valid input and denied or invalid requests in tests/integration/subjects.test.ts.
 - [ ] T012 [P] [US1] Automate the independent check above with seeded prerequisites in tests/e2e/subjects.spec.ts.
-- [ ] T013 [US1] Add owner-scoped unique names and counts in src/db/subjects.ts.
-- [ ] T014 [US1] Implement GET and POST /subjects with normalization and isolation in src/server/subjects.ts.
-- [ ] T015 [US1] Wire subjects in src/app/api/ using the HTTP contract. Validate inputs and handle failure without losing work.
-- [ ] T016 [US1] Build the library, empty state, add form and subject navigation in src/features/subjects/view.tsx. Mount it from src/app/ and add matching strings to src/i18n/subjects/vi.json and en.json.
+- [X] T013 [US1] Add owner-scoped unique names and counts in src/db/subjects.ts.
+- [X] T014 [US1] Implement GET and POST /subjects with normalization and isolation in src/server/subjects.ts.
+- [X] T015 [US1] Wire subjects in src/app/api/ using the HTTP contract. Validate inputs and handle failure without losing work.
+- [X] T016 [US1] Build the library, empty state, add form and subject navigation in src/features/subjects/view.tsx. Mount it from src/app/ and add matching strings to src/i18n/subjects/vi.json and en.json.
 
 **Parallel example** T011 and T012 use separate test files. **Checkpoint** Run both suites with the fixtures above and verify the story in isolation.
 
@@ -41,12 +43,12 @@ Read [spec.md](spec.md), [plan.md](plan.md), [data model](data-model.md), [API](
 
 **Requires** US1. **Independent check** Save an incomplete quiz, correct its key, publish and verify the second draft remains private.
 
-- [ ] T017 [P] [US2] Write failing contract tests for subjects/[id]/quizzes, draft GET/PATCH and quizzes/[id]/publish covering valid input and denied or invalid requests in tests/integration/quizzes.test.ts.
+- [X] T017 [P] [US2] Write failing contract tests for subjects/[id]/quizzes, draft GET/PATCH and quizzes/[id]/publish covering valid input and denied or invalid requests in tests/integration/quizzes.test.ts.
 - [ ] T018 [P] [US2] Automate the independent check above with seeded prerequisites in tests/e2e/quizzes.spec.ts.
-- [ ] T019 [US2] Model draft lock versions, base revision, per-item shuffle locks, revisions, ordered stems, contexts, choices, immutable keys and image references in src/db/quizzes.ts.
-- [ ] T020 [US2] Implement subject quiz listing, version-checked draft reads and updates, validation and atomic publication in src/server/quizzes.ts.
+- [X] T019 [US2] Model draft lock versions, base revision, per-item shuffle locks, revisions, ordered stems, contexts, choices, immutable keys and image references in src/db/quizzes.ts.
+- [X] T020 [US2] Implement subject quiz listing, version-checked draft reads and updates, validation and atomic publication in src/server/quizzes.ts.
 - [X] T021 [US2] Wire subjects/[id]/quizzes, GET/PATCH quizzes/[id]/draft and POST quizzes/[id]/publish in src/app/api/ using the HTTP contract. Validate inputs and handle failure without losing work.
-- [ ] T022 [US2] Build manual entry for order locks, shared blocks, image options and multiple correct answers in src/features/quizzes/view.tsx. Mount it from src/app/ and add matching strings to src/i18n/quizzes/vi.json and en.json.
+- [X] T022 [US2] Build manual entry for order locks, shared blocks, image options and multiple correct answers in src/features/quizzes/view.tsx. Mount it from src/app/ and add matching strings to src/i18n/quizzes/vi.json and en.json.
 
 **Parallel example** T017 and T018 use separate test files. **Checkpoint** Run both suites with the fixtures above and verify the story in isolation.
 
@@ -56,13 +58,13 @@ Read [spec.md](spec.md), [plan.md](plan.md), [data model](data-model.md), [API](
 
 **Requires** US2. **Independent check** Use a seeded mixed quiz and verify exact sets, blank confirmation, timed expiry and isolated feedback.
 
-- [ ] T023 [P] [US3] Write failing contract tests for attempt creation, GET/PATCH responses, checking and idempotent submission covering valid input and denied or invalid requests in tests/integration/player.test.ts.
+- [X] T023 [P] [US3] Write failing contract tests for attempt creation, GET/PATCH responses, checking and idempotent submission covering valid input and denied or invalid requests in tests/integration/player.test.ts.
 - [ ] T024 [P] [US3] Automate the independent check above with seeded prerequisites in tests/e2e/player.spec.ts.
-- [ ] T025 [US3] Create attempts, ordered snapshots, responses and per-question history with active-slot constraints in src/db/player.ts.
-- [ ] T026 [US3] Implement sampling, context grouping, shuffle locks, stable display mappings, versioned answer writes, Practice checks and redaction in src/server/player.ts. Implement one server-time finalizer for manual submit and expiry using a conditional MongoDB transaction in src/server/finalize.ts.
-- [ ] T027 [US3] Wire POST attempts, GET/PATCH attempts/[id] and POST attempts/[id]/check and attempts/[id]/submit in src/app/api/ using the HTTP contract. Validate inputs and handle failure without losing work.
-- [ ] T028 [US3] Build setup, context viewer, question navigator, answer controls, submission and review in src/features/player/view.tsx. Mount it from src/app/ and add matching strings to src/i18n/player/vi.json and en.json.
-- [ ] T029 [US3] Cover the two setup modes and review in src/features/player/setup.tsx and src/features/player/results.tsx. Call the T026 finalizer on deadline, overdue reads and writes, including profile and attempt lists. Add a protected daily reconciliation route in src/app/api/cron/expiry/route.ts and schedule it in vercel.json. Verify overdue access and concurrent manual submit produce one result.
+- [X] T025 [US3] Create attempts, ordered snapshots, responses and per-question history with active-slot constraints in src/db/player.ts.
+- [X] T026 [US3] Implement sampling, context grouping, shuffle locks, stable display mappings, versioned answer writes, Practice checks and redaction in src/server/player.ts. Implement one server-time finalizer for manual submit and expiry using a conditional MongoDB transaction in src/server/finalize.ts.
+- [X] T027 [US3] Wire POST attempts, GET/PATCH attempts/[id] and POST attempts/[id]/check and attempts/[id]/submit in src/app/api/ using the HTTP contract. Validate inputs and handle failure without losing work.
+- [X] T028 [US3] Build setup, context viewer, question navigator, answer controls, submission and review in src/features/player/view.tsx. Mount it from src/app/ and add matching strings to src/i18n/player/vi.json and en.json.
+- [X] T029 [US3] Cover the two setup modes and review in src/features/player/setup.tsx and src/features/player/results.tsx. Call the T026 finalizer on deadline, overdue reads and writes, including profile and attempt lists. Add a protected daily reconciliation route in src/app/api/cron/expiry/route.ts and schedule it in vercel.json. Verify overdue access and concurrent manual submit produce one result.
 
 **Parallel example** T023 and T024 use separate test files. **Checkpoint** Run both suites with the fixtures above and verify the story in isolation.
 
@@ -72,11 +74,11 @@ Read [spec.md](spec.md), [plan.md](plan.md), [data model](data-model.md), [API](
 
 **Requires** Foundation. **Independent check** Register, cancel Google, link after reauthentication and sign in three ways with the same profile.
 
-- [ ] T030 [P] [US4] Write failing contract tests for auth and me covering valid input and denied or invalid requests in tests/integration/account.test.ts.
+- [X] T030 [P] [US4] Write failing contract tests for auth and me covering valid input and denied or invalid requests in tests/integration/account.test.ts.
 - [ ] T031 [P] [US4] Automate the independent check above with seeded prerequisites in tests/e2e/account.spec.ts.
-- [ ] T032 [US4] Extend auth records with unique usernames and private profile fields in src/db/account.ts.
-- [ ] T033 [US4] Implement Google callbacks, explicit linking, session termination and GET/PATCH /me in src/server/account.ts.
-- [ ] T034 [US4] Wire auth and me in src/app/api/ using the HTTP contract. Validate inputs and handle failure without losing work.
+- [X] T032 [US4] Extend auth records with unique usernames and private profile fields in src/db/account.ts.
+- [X] T033 [US4] Implement Google callbacks, explicit linking, session termination and GET/PATCH /me in src/server/account.ts.
+- [X] T034 [US4] Wire auth and me in src/app/api/ using the HTTP contract. Validate inputs and handle failure without losing work.
 - [ ] T035 [US4] Build sign-in, registration, linking and profile forms with error recovery in src/features/account/view.tsx. Mount it from src/app/ and add matching strings to src/i18n/account/vi.json and en.json.
 
 **Parallel example** T030 and T031 use separate test files. **Checkpoint** Run both suites with the fixtures above and verify the story in isolation.
@@ -87,12 +89,12 @@ Read [spec.md](spec.md), [plan.md](plan.md), [data model](data-model.md), [API](
 
 **Requires** US3 and US4. **Independent check** Pause Practice for 24 hours and resume with identical state. Confirm a timed exam retains only remaining time.
 
-- [ ] T036 [P] [US5] Write failing contract tests for attempts/[id] and attempts/[id]/{action} covering valid input and denied or invalid requests in tests/integration/resume.test.ts.
+- [X] T036 [P] [US5] Write failing contract tests for attempts/[id] and attempts/[id]/{action} covering valid input and denied or invalid requests in tests/integration/resume.test.ts.
 - [ ] T037 [P] [US5] Automate the independent check above with seeded prerequisites in tests/e2e/resume.spec.ts.
-- [ ] T038 [US5] Define versioned progress, checked states and active position in src/features/resume/types.ts.
-- [ ] T039 [US5] Implement optimistic saves, conflict detection, pause, resume and idempotent retry in src/server/resume.ts.
-- [ ] T040 [US5] Extend the T027 routes with pause, resume and abandon actions and reconnect handling in src/app/api/ using the HTTP contract. Validate inputs and handle failure without losing work.
-- [ ] T041 [US5] Show saved state, reconnect warnings, unfinished cards and device handoff in src/features/resume/view.tsx. Mount it from src/app/ and add matching strings to src/i18n/resume/vi.json and en.json.
+- [X] T038 [US5] Define versioned progress, checked states and active position in src/features/resume/types.ts.
+- [X] T039 [US5] Implement optimistic saves, conflict detection, pause, resume and idempotent retry in src/server/resume.ts.
+- [X] T040 [US5] Extend the T027 routes with pause, resume and abandon actions and reconnect handling in src/app/api/ using the HTTP contract. Validate inputs and handle failure without losing work.
+- [X] T041 [US5] Show saved state, reconnect warnings, unfinished cards and device handoff in src/features/resume/view.tsx. Mount it from src/app/ and add matching strings to src/i18n/resume/vi.json and en.json.
 
 **Parallel example** T036 and T037 use separate test files. **Checkpoint** Run both suites with the fixtures above and verify the story in isolation.
 
@@ -103,11 +105,11 @@ Read [spec.md](spec.md), [plan.md](plan.md), [data model](data-model.md), [API](
 **Requires** Foundation. **Independent check** Compare four copied combinations to the Vietnamese prompt files, including manual copy fallback. Record extraction results separately from parser tests.
 
 - [ ] T042 [P] [US6] Write failing contract tests for sample download and prompt assembly covering valid input and denied or invalid requests in tests/integration/prompts.test.ts.
-- [ ] T043 [P] [US6] Automate the independent check above with seeded prerequisites in tests/e2e/prompts.spec.ts.
+- [X] T043 [P] [US6] Automate the independent check above with seeded prerequisites in tests/e2e/prompts.spec.ts.
 - [ ] T044 [US6] Prepare reviewed PDF, PNG and JPEG inputs and expected transcripts in tests/fixtures/extraction/ for the quickstart protocol. Define typed switches and source-only options with both AI additions initially off in src/features/prompts/types.ts.
-- [ ] T045 [US6] Load and compose the three prompt files in stable order and serve the original sample in src/server/prompts.ts.
-- [ ] T046 [US6] Connect local sample and prompt actions in src/features/prompts/actions.ts. Validate inputs and handle failure without losing work.
-- [ ] T047 [US6] Build prompt options, attachment instructions, copy feedback and sample downloads in src/features/prompts/view.tsx. Mount it from src/app/ and add matching strings to src/i18n/prompts/vi.json and en.json.
+- [X] T045 [US6] Load and compose the three prompt files in stable order and serve the original sample in src/server/prompts.ts.
+- [X] T046 [US6] Connect local sample and prompt actions in src/features/prompts/actions.ts. Validate inputs and handle failure without losing work.
+- [X] T047 [US6] Build prompt options, attachment instructions, copy feedback and sample downloads in src/features/prompts/view.tsx. Mount it from src/app/ and add matching strings to src/i18n/prompts/vi.json and en.json.
 
 **Parallel example** T042 and T043 use separate test files. **Checkpoint** Run both suites with the fixtures above and verify the story in isolation.
 
@@ -119,11 +121,11 @@ Read [spec.md](spec.md), [plan.md](plan.md), [data model](data-model.md), [API](
 
 - [ ] T048 [P] [US7] Write failing contract tests for assets/uploads, imports/validate and imports/[id]/confirm covering valid input and denied or invalid requests in tests/integration/imports.test.ts.
 - [ ] T049 [P] [US7] Test grouped review in tests/e2e/imports.spec.ts and compare reviewed and raw Markdown with expected records in tests/unit/import-fidelity.test.ts per SC-020.
-- [ ] T050 [US7] Define parser types, review items and staged image metadata with expiry in src/db/imports.ts.
-- [ ] T051 [US7] Reuse T009 reservations and implement server validation, quota errors, image checks, conflict-safe confirmation and cleanup in src/server/imports.ts.
-- [ ] T052 [US7] Wire assets/uploads, imports/validate and imports/[id]/confirm in src/app/api/ using the HTTP contract. Validate inputs and handle failure without losing work.
-- [ ] T053 [US7] Build bounded worker parsing, grouped issue review, fragment approval and expandable preview in src/features/imports/view.tsx. Mount it from src/app/ and add matching strings to src/i18n/imports/vi.json and en.json.
-- [ ] T054 [US7] Parse order locks, flag positional dependencies and parse context blocks, AI suggestions and fragments in src/features/imports/parser.ts. Enforce archive, path and pixel limits in src/features/imports/archive.worker.ts.
+- [X] T050 [US7] Define parser types, review items and staged image metadata with expiry in src/db/imports.ts.
+- [X] T051 [US7] Reuse T009 reservations and implement server validation, quota errors, image checks, conflict-safe confirmation and cleanup in src/server/imports.ts.
+- [X] T052 [US7] Wire assets/uploads, imports/validate and imports/[id]/confirm in src/app/api/ using the HTTP contract. Validate inputs and handle failure without losing work.
+- [X] T053 [US7] Build bounded worker parsing, grouped issue review, fragment approval and expandable preview in src/features/imports/view.tsx. Mount it from src/app/ and add matching strings to src/i18n/imports/vi.json and en.json.
+- [X] T054 [US7] Parse order locks, flag positional dependencies and parse context blocks, AI suggestions and fragments in src/features/imports/parser.ts. Enforce archive, path and pixel limits in src/features/imports/archive.worker.ts.
 
 **Parallel example** T048 and T049 use separate test files. **Checkpoint** Run both suites with the fixtures above and verify the story in isolation.
 
@@ -133,13 +135,13 @@ Read [spec.md](spec.md), [plan.md](plan.md), [data model](data-model.md), [API](
 
 **Requires** US4 and US9. **Independent check** With three accounts revoke a link, preserve independent grants and prove copies and scores remain isolated.
 
-- [ ] T055 [P] [US8] Write failing contract tests for grants, shares/resolve, library and duplicates covering valid input and denied or invalid requests in tests/integration/sharing.test.ts.
+- [X] T055 [P] [US8] Write failing contract tests for grants, shares/resolve, library and duplicates covering valid input and denied or invalid requests in tests/integration/sharing.test.ts.
 - [ ] T056 [P] [US8] Automate the independent check above with seeded prerequisites in tests/e2e/sharing.spec.ts.
-- [ ] T057 [US8] Add token digests, grants, synchronized references and scope constraints in src/db/sharing.ts.
+- [X] T057 [US8] Add token digests, grants, synchronized references and scope constraints in src/db/sharing.ts.
 - [ ] T058 [US8] Union active subject and quiz permissions from direct and link grants, authorize all item reads and writes, resolve links and duplicate revisions with remapped contexts in src/server/sharing.ts.
-- [ ] T059 [US8] Wire grants, shares/resolve, library and duplicates in src/app/api/ using the HTTP contract. Validate inputs and handle failure without losing work.
-- [ ] T060 [US8] Build QR, copy, named grants, permission management and shared library views in src/features/sharing/view.tsx. Mount it from src/app/ and add matching strings to src/i18n/sharing/vi.json and en.json.
-- [ ] T061 [US8] Apply live access checks to existing subject, attempt, asset and edit routes through src/server/access.ts. Test the SC-015 staged revocations against real editor and player routes in tests/integration/sharing.test.ts.
+- [X] T059 [US8] Wire grants, shares/resolve, library and duplicates in src/app/api/ using the HTTP contract. Validate inputs and handle failure without losing work.
+- [X] T060 [US8] Build QR, copy, named grants, permission management and shared library views in src/features/sharing/view.tsx. Mount it from src/app/ and add matching strings to src/i18n/sharing/vi.json and en.json.
+- [X] T061 [US8] Apply live access checks to existing subject, attempt, asset and edit routes through src/server/access.ts. Test the SC-015 staged revocations against real editor and player routes in tests/integration/sharing.test.ts.
 
 **Parallel example** T055 and T056 use separate test files. **Checkpoint** Run both suites with the fixtures above and verify the story in isolation.
 
@@ -149,12 +151,12 @@ Read [spec.md](spec.md), [plan.md](plan.md), [data model](data-model.md), [API](
 
 **Requires** US2 and US3. **Independent check** Publish a changed question and context while an old attempt stays open. Check both versions and cancel behavior.
 
-- [ ] T062 [P] [US9] Write failing contract tests for quizzes/[id]/draft and quizzes/[id]/publish covering valid input and denied or invalid requests in tests/integration/editor.test.ts.
+- [X] T062 [P] [US9] Write failing contract tests for quizzes/[id]/draft and quizzes/[id]/publish covering valid input and denied or invalid requests in tests/integration/editor.test.ts.
 - [ ] T063 [P] [US9] Automate the independent check above with seeded prerequisites in tests/e2e/editor.spec.ts.
-- [ ] T064 [US9] Define conflict payloads for baseRevision and lockVersion in src/features/editor/types.ts. Test simultaneous save and publish, local retention and explicit reapplication in tests/e2e/editor.spec.ts.
-- [ ] T065 [US9] Extend T020 with revision cloning, affected-question lookup and atomic compare-and-swap on both versions. Reject stale edits with 409 in src/server/editor.ts.
+- [X] T064 [US9] Define conflict payloads for baseRevision and lockVersion in src/features/editor/types.ts. Test simultaneous save and publish, local retention and explicit reapplication in tests/e2e/editor.spec.ts.
+- [X] T065 [US9] Extend T020 with revision cloning, affected-question lookup and atomic compare-and-swap on both versions. Reject stale edits with 409 in src/server/editor.ts.
 - [X] T066 [US9] Extend the T021 draft and publish routes with published-revision editing and conflict responses in src/app/api/ using the HTTP contract. Validate inputs and handle failure without losing work.
-- [ ] T067 [US9] Build conflict comparison, reload and explicit reapply controls plus question and context editing, image replacement, reorder, key review and cancel in src/features/editor/view.tsx. Mount it from src/app/ and add matching strings to src/i18n/editor/vi.json and en.json.
+- [X] T067 [US9] Build conflict comparison, reload and explicit reapply controls plus question and context editing, image replacement, reorder, key review and cancel in src/features/editor/view.tsx. Mount it from src/app/ and add matching strings to src/i18n/editor/vi.json and en.json.
 
 **Parallel example** T062 and T063 use separate test files. **Checkpoint** Run both suites with the fixtures above and verify the story in isolation.
 
@@ -167,9 +169,9 @@ Read [spec.md](spec.md), [plan.md](plan.md), [data model](data-model.md), [API](
 - [ ] T068 [P] [US10] Write failing contract tests for explanation sections in imports/validate and authorized attempts/[id] feedback covering valid input and denied or invalid requests in tests/integration/explanations.test.ts.
 - [ ] T069 [P] [US10] Automate the independent check above with seeded prerequisites in tests/e2e/explanations.spec.ts.
 - [ ] T070 [US10] Define option-key reference spans and revision-bound explanations with optional provenance and warnings in src/db/explanations.ts.
-- [ ] T071 [US10] Match explanations by source number, remap references against saved display order, lock ambiguous items before publication and gate release on check or submission in src/server/explanations.ts.
-- [ ] T072 [US10] Wire explanation sections in imports/validate and authorized attempts/[id] feedback in src/app/api/ using the HTTP contract. Validate inputs and handle failure without losing work.
-- [ ] T073 [US10] Add optional explanation preview, error recovery and source disclosure in src/features/explanations/view.tsx. Mount it from src/app/ and add matching strings to src/i18n/explanations/vi.json and en.json.
+- [X] T071 [US10] Match explanations by source number, remap references against saved display order, lock ambiguous items before publication and gate release on check or submission in src/server/explanations.ts.
+- [X] T072 [US10] Wire explanation sections in imports/validate and authorized attempts/[id] feedback in src/app/api/ using the HTTP contract. Validate inputs and handle failure without losing work.
+- [X] T073 [US10] Add optional explanation preview, error recovery and source disclosure in src/features/explanations/view.tsx. Mount it from src/app/ and add matching strings to src/i18n/explanations/vi.json and en.json.
 
 **Parallel example** T068 and T069 use separate test files. **Checkpoint** Run both suites with the fixtures above and verify the story in isolation.
 
@@ -181,10 +183,10 @@ Read [spec.md](spec.md), [plan.md](plan.md), [data model](data-model.md), [API](
 
 - [ ] T074 [P] [US11] Write failing contract tests for sourceAttemptId in attempts and latest results in me covering valid input and denied or invalid requests in tests/integration/retry.test.ts.
 - [ ] T075 [P] [US11] Automate the independent check above with seeded prerequisites in tests/e2e/retry.spec.ts.
-- [ ] T076 [US11] Constrain source attempt, revision and independent retry results in src/features/retry/types.ts.
-- [ ] T077 [US11] Select wrong keys only and retain required context without adding sibling questions in src/server/retry.ts.
-- [ ] T078 [US11] Wire sourceAttemptId in attempts and latest results in me in src/app/api/ using the HTTP contract. Validate inputs and handle failure without losing work.
-- [ ] T079 [US11] Show retry count, empty outcome and separate retry results in src/features/retry/view.tsx. Mount it from src/app/ and add matching strings to src/i18n/retry/vi.json and en.json.
+- [X] T076 [US11] Constrain source attempt, revision and independent retry results in src/features/retry/types.ts.
+- [X] T077 [US11] Select wrong keys only and retain required context without adding sibling questions in src/server/retry.ts.
+- [X] T078 [US11] Wire sourceAttemptId in attempts and latest results in me in src/app/api/ using the HTTP contract. Validate inputs and handle failure without losing work.
+- [X] T079 [US11] Show retry count, empty outcome and separate retry results in src/features/retry/view.tsx. Mount it from src/app/ and add matching strings to src/i18n/retry/vi.json and en.json.
 
 **Parallel example** T074 and T075 use separate test files. **Checkpoint** Run both suites with the fixtures above and verify the story in isolation.
 
@@ -194,9 +196,9 @@ Read [spec.md](spec.md), [plan.md](plan.md), [data model](data-model.md), [API](
 
 **Requires** US3, US4 and US7. **Independent check** Switch twice mid-review and mid-exam, reload elsewhere and verify progress, timer and prompt bytes.
 
-- [ ] T080 [P] [US12] Write failing contract tests for interfaceLocale in me covering valid input and denied or invalid requests in tests/integration/locale.test.ts.
+- [X] T080 [P] [US12] Write failing contract tests for interfaceLocale in me covering valid input and denied or invalid requests in tests/integration/locale.test.ts.
 - [ ] T081 [P] [US12] Automate the independent check above with seeded prerequisites in tests/e2e/locale.spec.ts.
-- [ ] T082 [US12] Add vi/en profile preference and validate updates in src/db/profile.ts and src/features/locale/types.ts.
+- [X] T082 [US12] Add vi/en profile preference and validate updates in src/db/profile.ts and src/features/locale/types.ts.
 - [ ] T083 [US12] Resolve guest locale and account precedence, sync changes and map stable error codes in src/server/locale.ts.
 - [X] T084 [US12] Wire interfaceLocale in me in src/app/api/ using the HTTP contract. Validate inputs and handle failure without losing work.
 - [ ] T085 [US12] Build accessible selector, date and timer formatting and verify both catalogs in src/features/locale/view.tsx. Mount it from src/app/ and add matching strings to src/i18n/locale/vi.json and en.json.
@@ -207,7 +209,7 @@ Read [spec.md](spec.md), [plan.md](plan.md), [data model](data-model.md), [API](
 ## Phase 15 — Polish and cross-cutting checks
 
 - [ ] T087 [P] Test the 360 px and 1280 px layouts, zoom, focus, long labels and locale switches across all journeys in tests/e2e/responsive.spec.ts.
-- [ ] T088 [P] Exercise competing saves, deadline races, token revocation and hidden feedback in tests/integration/concurrency.test.ts.
+- [X] T088 [P] Exercise competing saves, deadline races, token revocation and hidden feedback in tests/integration/concurrency.test.ts.
 - [ ] T089 Test concurrent user and project quota boundaries and cleanup in tests/integration/quota.test.ts. Measure warm-save p95, preview latency, pilot usage and restore procedure in tests/performance/pilot.ts and docs/operations.md.
 - [ ] T090 Run all 12 source comparisons per quickstart.md, the quickstart scripts and production build, then record SC-001 through SC-028 evidence in specs/001-practice-quizzes/validation.md. Separate participant studies from automated tests and mark unavailable checks explicitly.
 
