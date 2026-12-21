@@ -23,7 +23,7 @@ Một ứng dụng web tiếng Việt cho phép soạn đề từ Markdown, chia
 
 ## Constitution Check
 
-Trước thiết kế, .specify/memory/constitution.md chỉ là mẫu chưa phê chuẩn. Không có nguyên tắc riêng để áp dụng. Đối chiếu với FR-001–046 và SC-001–024. Sau thiết kế, các ràng buộc về liên kết tài khoản, dữ liệu cá nhân, đề có ảnh, quyền thu hồi và thời gian đã có hợp đồng và tình huống thử. Không có ngoại lệ cần phê duyệt. Kiểm thử sản phẩm chưa diễn ra.
+Trước thiết kế, .specify/memory/constitution.md chỉ là mẫu chưa phê chuẩn. Không có nguyên tắc riêng để áp dụng. Đối chiếu với FR-001–050 và SC-001–026. Sau thiết kế, các ràng buộc về liên kết tài khoản, dữ liệu cá nhân, đề có ảnh, quyền thu hồi và thời gian đã có hợp đồng và tình huống thử. Không có ngoại lệ cần phê duyệt. Kiểm thử sản phẩm chưa diễn ra.
 
 ## Project Structure
 
@@ -52,10 +52,10 @@ tests/                unit, integration, e2e và fixtures
 | Bước | Yêu cầu | Điều kiện chuyển bước |
 |---|---|---|
 | 1. Tài khoản và môn | FR-001–004, 011–012, 024–025 | Hai tài khoản tách biệt, đăng nhập và mở lại bản nháp |
-| 2. Soạn, nhập và phiên bản | FR-005, 016–023, 030–033, 037–043 | Nạp đề mẫu, duyệt phần AI, sửa bản chính mà vẫn giữ đề cũ |
-| 3. Làm bài | FR-006–010, 013–015, 034–036, 044–046 | Chấm đủ tập, tiếp tục trên thiết bị khác, chỉ Thi thử có giờ |
+| 2. Soạn, nhập và phiên bản | FR-005, 016–023, 030–033, 037–043, 047–048 | Nạp đề mẫu, duyệt phần AI, sửa bản chính mà vẫn giữ đề cũ |
+| 3. Làm bài | FR-006–010, 013–015, 034–036, 044–046, 049–050 | Chấm đủ tập, tiếp tục trên thiết bị khác, chỉ Thi thử có giờ |
 | 4. Chia sẻ | FR-026–029 | Thử URL, QR và quyền trực tiếp với ba người, kể cả thu hồi |
-| 5. Kiểm chứng | SC-001–024 | Ghi kết quả thực nghiệm, kiểm tra dung lượng và phục hồi |
+| 5. Kiểm chứng | SC-001–026 | Ghi kết quả thực nghiệm, kiểm tra dung lượng và phục hồi |
 
 ## Complexity Tracking
 

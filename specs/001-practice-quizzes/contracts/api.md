@@ -22,3 +22,7 @@
 | POST /attempts/{id}/{action} | pause hoặc resume cho Luyện tập, abandon sau xác nhận, submit với xác nhận nếu còn trống. Trả trạng thái mới hoặc kết quả và danh sách câu sai |
 
 Mọi thao tác đọc hoặc ghi lượt phải kiểm tra người sở hữu lượt và quyền học hiện tại. URL ảnh đã ký có thời hạn ngắn, không thể thu hồi bản đã tải về. Tác vụ hết giờ và submit dùng chung giao dịch. Thời gian trên thiết bị chỉ phục vụ hiển thị.
+
+## Ngữ cảnh chung
+
+Nháp và bản xem trước nhận contexts gồm key, sourceCode, blocks theo thứ tự. Mỗi câu có contextKey hoặc null. Lỗi chung trả contextKey và affectedQuestionNumbers. Khi lưu nháp kiểm tra cùng phiên bản, khi công bố chặn tham chiếu hỏng. Tạo lượt lưu thứ tự sau khi nhóm. Khi mở, tiếp tục hoặc xem kết quả, chỉ trả các ngữ cảnh được dùng, mỗi mã một lần cùng ảnh theo quyền. Sao chép tạo ánh xạ khóa ngữ cảnh mới và cập nhật tham chiếu trên mọi câu.

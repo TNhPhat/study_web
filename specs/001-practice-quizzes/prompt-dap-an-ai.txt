@@ -5,3 +5,4 @@ Chỉ thay quy tắc mặc định để trống đối với câu thật sự k
 Nếu câu có dấu {{AI|...}} hoặc đáp án nguồn mờ, mâu thuẫn, không khớp mã đề, câu thiếu dữ kiện, thiếu hình hoặc có nhiều cách hiểu, không tự chọn. Giữ các dấu xác nhận rõ ràng từ nguồn và để trống phần chưa xác định. Không thêm câu, chữ hoặc phương án để làm cho bài giải được. Chỉ đưa lập luận vào giai-thich.md nếu có yêu cầu giải thích.
 
 
+Đọc cả khối Context được tham chiếu. Không đề xuất đáp án nếu ngữ cảnh thiếu, có chữ phục dựng chưa duyệt hoặc chưa rõ câu thuộc nhóm nào.

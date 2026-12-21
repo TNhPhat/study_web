@@ -130,6 +130,8 @@ Người học muốn xem lại nội dung đã trích xuất rồi thêm thành
 4. Với đề có hình, chọn gói ZIP do công cụ AI tạo. Chọn “Xem tất cả” để xem hình trong câu, từng lựa chọn và hình dùng chung. Sau khi lưu, đăng nhập trên thiết bị khác vẫn thấy đúng hình khi làm và xem lại bài.
 5. Nếu thiếu ảnh hoặc ảnh hỏng, trang chỉ rõ câu, lựa chọn và tên tệp. Người học có thể lưu nháp, bổ sung hoặc thay ảnh rồi kiểm tra lại trước khi hoàn tất.
 
+6. Nhập [đề mẫu dùng chung hình](de-context.zip). Hai câu đầu tham chiếu C01, câu 3 độc lập. Khi chỉ luyện lại câu 2, vẫn xem được biểu đồ nhưng không phải làm câu 1.
+
 ### User Story 8 - Chia sẻ môn hoặc một bài bằng liên kết và mã QR (Priority: P1)
 
 Người học muốn gửi một đề cho bạn qua tin nhắn hoặc cho cả nhóm quét mã QR để ôn chung một môn.
@@ -274,6 +276,11 @@ Người học muốn luyện riêng những câu vừa trả lời sai.
 - **FR-045** — Khi tạo lượt tùy chỉnh, chọn tất cả, chỉ câu từng trả lời sai hoặc chỉ câu chưa từng làm. Hai bộ lọc loại trừ nhau. Tính theo tài khoản và câu trong bài qua cả hai chế độ. Ghi nhận khi kiểm tra câu hoặc nộp bài. Từng sai gồm cả câu sau đó đã làm đúng. Chưa từng làm nghĩa là chưa có lần trả lời được chấm, kể cả chỉ từng bỏ trống. Lọc trước, rồi cho chọn từ 1 đến toàn bộ số câu phù hợp. Nếu bật đảo câu, chọn ngẫu nhiên không lặp, nếu tắt lấy các câu đầu tiên. Nút làm lại câu sai từ kết quả vẫn chỉ lấy câu sai ở lượt đó theo FR-035.
 - **FR-046** — Chỉ với Thi thử đã bật giới hạn, thời gian tính từ khi bấm “Bắt đầu”, tiếp tục trôi khi đóng trang hoặc đổi thiết bị. Khi hết giờ, tự nộp đúng một lần, không yêu cầu xác nhận câu trống. Chấm trên số câu thực tế trong lượt, phân biệt điểm lượt tùy chỉnh với điểm toàn bài.
 
+- **FR-047** — Chủ bài và người có quyền sửa có thể tạo, sửa và gán ngữ cảnh chung cho nhiều câu. Ngữ cảnh gồm các đoạn văn, bảng, công thức, mã hoặc hình xen kẽ theo thứ tự gốc. Mỗi câu tham chiếu tối đa một ngữ cảnh trong cùng phiên bản. Cho xem các câu bị ảnh hưởng trước khi lưu. Muốn xóa phải gỡ hoặc đổi hết liên kết. Bản sao có ngữ cảnh riêng, lượt cũ giữ nguyên nội dung.
+- **FR-048** — Khi nhập, chỉ hiện một cảnh báo cho mỗi lỗi chung, liệt kê số câu liên quan và cho sửa tại nguồn. Mỗi câu bị ảnh hưởng chỉ tính một lần trong tổng cần duyệt. Không công bố nếu thiếu hình, thiếu ngữ cảnh được tham chiếu hoặc còn chữ AI điền chưa duyệt. Khi mở rộng, hiển thị ngữ cảnh hợp lệ cùng các câu liên quan.
+- **FR-049** — Trong lúc làm và xem lại, đặt ngữ cảnh trên câu đang xem, cho thu gọn, mở rộng và phóng to ảnh. Hiển thị ngay cả khi vào thẳng một câu ở giữa nhóm. Khi tiếp tục, khôi phục ngữ cảnh đúng phiên bản. Giữ nguyên câu dẫn gốc, phân biệt số câu gốc và vị trí trong lượt.
+- **FR-050** — Lọc và lấy đúng số câu theo FR-045 trước khi nhóm. Nếu đảo câu, xáo trộn các nhóm như một khối, coi câu độc lập là nhóm một câu và giữ thứ tự gốc bên trong mỗi nhóm. Nếu không đảo, giữ thứ tự đề. Chỉ mang theo ngữ cảnh của các câu được chọn. Không thêm câu cùng nhóm khi làm lại câu sai. Ngữ cảnh không tính vào số câu hay điểm.
+
 ### Tệp giải thích tùy chọn
 
 Đặt [giai-thich.md](giai-thich.md) cạnh de-thi.md trong ZIP. Dòng đầu là `# Giải thích`. Mỗi mục bắt đầu bằng `## Câu N` khớp đúng số trong đề, tiếp theo là nội dung và các dòng `Nguồn: …` nếu có. Có thể thiếu mục hoặc đảo thứ tự. Nguồn có thể là tên tài liệu và trang, liên kết tham khảo, ghi chú tự tính hoặc chưa xác minh. Không bắt buộc đính kèm tài liệu nguồn. Dấu [CẦN KIỂM TRA] trong lời giải là cảnh báo riêng, không chặn hoàn tất đề hợp lệ.
@@ -282,9 +289,11 @@ Người học muốn luyện riêng những câu vừa trả lời sai.
 
 Ảnh PNG, JPG hoặc JPEG dùng đường dẫn tương đối như `![Biểu đồ câu 3](images/cau-003-hinh-01.png)`. Đặt hình của đề trước lựa chọn đầu tiên. Hình của lựa chọn nằm cùng dòng với ô chọn, ví dụ `- [ ] ![Hình B](images/cau-003-b-01.png)`. Có thể đặt nhiều hình theo thứ tự gốc. Mô tả ảnh không tiết lộ đáp án.
 
-Dòng đầu tiên có nội dung là `# Tên bài`. Mỗi câu mở bằng `## Câu N` với N tăng liên tiếp từ 1. Phần đề gồm các dòng văn bản hoặc hình trước lựa chọn đầu tiên. Mỗi lựa chọn chiếm một dòng, bắt đầu bằng `- [ ] ` hoặc `- [x] ` (nguồn xác nhận) hoặc `- [?] ` (AI đề xuất) rồi đến nội dung. Sau lựa chọn chỉ chấp nhận lựa chọn tiếp theo, tiêu đề câu mới hoặc hết tệp, ngoài các dòng trắng. Không bao tệp trong khối mã. Xem [tệp mẫu](de-mau.md).
+Dòng đầu tiên có nội dung là `# Tên bài`. Có thể khai báo các khối `## Context C01` sau tiêu đề bài và trước câu đầu tiên. Tham chiếu bằng dòng `@context: C01` ngay dưới tiêu đề câu theo [quy tắc nhập](contracts/import.md). Mỗi câu mở bằng `## Câu N` với N tăng liên tiếp từ 1. Phần đề gồm các dòng văn bản hoặc hình trước lựa chọn đầu tiên. Mỗi lựa chọn chiếm một dòng, bắt đầu bằng `- [ ] ` hoặc `- [x] ` (nguồn xác nhận) hoặc `- [?] ` (AI đề xuất) rồi đến nội dung. Sau lựa chọn chỉ chấp nhận lựa chọn tiếp theo, tiêu đề câu mới hoặc hết tệp, ngoài các dòng trắng. Không bao tệp trong khối mã. Xem [tệp mẫu](de-mau.md).
 
 ### Key Entities
+
+- **Ngữ cảnh chung** có mã trong phiên bản đề và danh sách khối nội dung. Nhiều câu có thể trỏ đến cùng một ngữ cảnh.
 
 - **Tài khoản và hồ sơ** gồm phương thức đăng nhập, tên tài khoản nếu có, email, tên hiển thị và thư viện cá nhân. Mỗi tài khoản sở hữu các môn, lượt làm và kết quả riêng.
 
@@ -339,6 +348,9 @@ Dòng đầu tiên có nội dung là `# Tên bài`. Mỗi câu mở bằng `## 
 
 - **SC-024** — Trong tình huống 8 của luồng 3, sau 24 giờ, lượt Luyện tập vẫn chưa nộp. Khi tiếp tục, vị trí, thứ tự câu và phương án, lựa chọn và trạng thái kiểm tra từng câu đều khớp lần lưu cuối. Kiểm tra cả lượt toàn bài và lượt làm lại câu sai.
 
+- **SC-025** — Với đề mẫu C01, khi đảo, câu 1 và 2 luôn liền nhau theo thứ tự gốc, câu 3 không có hình chung. Chọn riêng câu 2, tiếp tục trên thiết bị khác rồi xem kết quả vẫn thấy đúng ảnh và điểm tính trên một câu.
+- **SC-026** — Khi bỏ ảnh chung khỏi ZIP, bản xem trước báo một lỗi ảnh cho hai câu, không thể hoàn tất. Bổ sung ảnh một lần khắc phục cả hai. Sửa ngữ cảnh và công bố lại không đổi lượt cũ hoặc bản sao.
+
 ## Assumptions
 
 - Lưu bản đồng bộ không tự tạo bản sao. Bản sao đã tạo thuộc người sao chép và tồn tại độc lập sau khi thu hồi. Người nhận cần tài khoản để lưu tiến độ. Liên kết có hiệu lực cho đến khi chủ sở hữu thu hồi.
@@ -348,13 +360,3 @@ Dòng đầu tiên có nội dung là `# Tên bài`. Mỗi câu mở bằng `## 
 - Người dùng có thể chọn Google hoặc tài khoản và mật khẩu. Cần kết nối mạng để lưu theo tài khoản và tiếp tục trên thiết bị khác.
 - Người học tự cung cấp câu hỏi và đáp án, mỗi câu có một hoặc nhiều đáp án đúng. Thi thử mặc định không giới hạn thời gian cho đến khi bật đặt giờ. Luyện tập luôn không giới hạn thời gian.
 - Chưa bao gồm nhập tự động từ bản Vercel, lịch sử toàn bộ lượt nộp.
-
-
-
-
-
-
-
-
-
-

@@ -8,9 +8,10 @@ Các bảng nghiệp vụ dùng UUID, thời gian UTC và khóa ngoại. Tất c
 | subjects | id, owner_id, name, normalized_name. Duy nhất theo chủ và tên sau trim, chuẩn hóa Unicode, bỏ phân biệt hoa thường |
 | quizzes | id, subject_id, owner_id, title, active_revision_id, draft_id. Tên chuẩn hóa duy nhất trong môn. Chủ môn sở hữu đề gốc |
 | revisions | id, quiz_id, number, status, edited_by, base_revision, lock_version. Nháp có thể sửa. Công bố tạo phiên bản bất biến và thay con trỏ hiện hành trong giao dịch |
-| questions, options | revision_id, question_key ổn định, option_key, position, nội dung và tham chiếu ảnh. Vị trí duy nhất trong cha. Hai phương án trở lên, không trùng, cho phép chỉ có hình |
+| contexts | revision_id, context_key, source_code, blocks có thứ tự. Duy nhất theo phiên bản và mã. Ảnh dùng asset_refs như ảnh câu hỏi |
+| questions, options | revision_id, question_key ổn định, context_key tùy chọn trên câu với khóa ngoại ghép cùng revision_id, option_key, position, nội dung và tham chiếu ảnh. Vị trí duy nhất trong cha. Hai phương án trở lên, không trùng, cho phép chỉ có hình |
 | answer_keys, explanations | Lưu riêng tập option_key đúng không rỗng theo câu và phiên bản. Lời giải tùy chọn kèm danh sách nguồn, không trả về khi chưa đủ điều kiện |
-| review_items | draft_id, question_key, option_key tùy chọn, loại lỗi, vị trí nguồn, đề xuất, trạng thái pending/accepted/corrected/rejected. Chặn công bố khi còn lỗi bắt buộc |
+| review_items | draft_id, đích là question_key hoặc context_key, option_key tùy chọn, loại lỗi, vị trí nguồn, đề xuất, trạng thái pending/accepted/corrected/rejected. Chặn công bố khi còn lỗi bắt buộc |
 | assets, asset_refs | Khóa đối tượng riêng, chủ, loại, kích thước, trạng thái tạm/đã gắn, vị trí hiển thị. Chỉ xóa khi không còn tham chiếu kể cả bản cũ hoặc bản sao |
 | grants | id, subject_id hoặc quiz_id, user_id hoặc mã băm token liên kết, quyền làm/sao chép/sửa, revoked_at. Mỗi cặp trường chọn đúng một. QR chứa URL chung, không có quyền riêng |
 | library_refs | user_id, target, grant_id. Lưu tham chiếu đồng bộ sau khi nhận liên kết. Kiểm tra lại quyền mỗi lần mở. Sao chép tạo ID và chủ mới, giữ ảnh cùng lời giải, bỏ quyền và lịch sử |

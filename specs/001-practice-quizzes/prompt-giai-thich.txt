@@ -8,3 +8,4 @@ Với mỗi câu, giải thích ngắn gọn bằng tiếng Việt vì sao đáp
 
 Đối chiếu lại từng số câu và nội dung trước khi đóng gói. Nếu không thể tạo ZIP, xuất từng tệp Markdown trong khối mã riêng có tên tệp bên ngoài. Nếu tôi đã gửi đề hoàn chỉnh, chỉ cần trả nội dung giai-thich.md khi không tạo được ZIP.
 
+Đọc ngữ cảnh được tham chiếu khi giải từng câu. Không tạo mục lời giải riêng cho Context. Ghép theo số câu trong đề.

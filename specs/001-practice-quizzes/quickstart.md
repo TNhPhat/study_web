@@ -34,3 +34,7 @@ npm run test:e2e
 6. Thử ở 360 và 1280 px với câu dài, bàn phím và phóng to ảnh. Đo thời gian thực tế với 5 người theo SC-001, 004, 005, 008. Ghi số người hoàn thành, số lỗi và thời gian. Tách kết quả người dùng thật khỏi kiểm thử tự động.
 
 Đối chiếu [tiêu chí](spec.md) và [dữ liệu](data-model.md). Trước khi phát hành, đo tải và quota theo [kế hoạch](plan.md), thử phục hồi dữ liệu và ảnh vào môi trường riêng.
+
+## Kiểm tra ngữ cảnh chung
+
+Nhập [ZIP mẫu](de-context.zip) và chạy SC-025, SC-026. Thử mã trùng, mã chưa khai báo và hai tham chiếu cùng câu theo [hợp đồng](contracts/import.md). Làm sai riêng câu 2, luyện lại và kiểm tra ảnh khi mở lại. Nhập [mẫu cũ](de-mau.zip) để kiểm tra đề không có ngữ cảnh.

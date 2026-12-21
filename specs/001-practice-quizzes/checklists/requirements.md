@@ -32,7 +32,7 @@
 ## Notes
 
 - Items marked incomplete require spec updates before `$speckit-clarify` or `$speckit-plan`
-- Đã rà soát FR-001 đến FR-043 theo 11 luồng và các tình huống biên. SC-001 đến SC-022 là mục tiêu cần kiểm thử khi có sản phẩm.
+- Đã rà soát FR-001 đến FR-050 theo 11 luồng và các tình huống biên. SC-001 đến SC-026 là mục tiêu cần kiểm thử khi có sản phẩm.
 
 
 
