@@ -13,15 +13,23 @@ Return 401 for missing sessions, 403 for insufficient rights, 404 for missing or
 | POST /assets/uploads | Name, type and bytes return a staging key and signed upload URL. Validate the actual image before attaching. Authorize short-lived reads |
 | POST /imports/validate | Quiz text, optional explanations and asset keys return previewId, counts, issues and questions without creating a library item |
 | POST /imports/{id}/confirm | Subject, title, reviewed content and requestId return one draftId even on retries |
-| GET/PATCH /quizzes/{id}/draft | Authorized editors submit version and changes to questions, contexts, assets, answers, explanations or reviews. Return the new draft version |
-| POST /quizzes/{id}/publish | Validate version and content, then return revisionId |
+| GET/PATCH /quizzes/{id}/draft | Authorized editors submit version and changes to questions, contexts, assets, answers, explanations or reviews. Include shuffle policy and stable option references. Require lockVersion and baseRevision on PATCH. Return the new draft version |
+| POST /quizzes/{id}/publish | Require lockVersion and baseRevision. Validate both and publish atomically, then return revisionId |
 | POST /grants, PATCH/DELETE /grants/{id} | Only owners create, change or revoke target rights for a recipient or link. Return a URL on link creation for copying and QR generation |
 | POST /shares/resolve | Resolve token to current scope and rights. Return to the item after authentication. POST /library saves a reference. POST /duplicates accepts targetId, destinationId and title |
 | POST /attempts | Accept quizId, mode, scope, filter, count, shuffleQuestions, shuffleOptions, minutes and sourceAttemptId as applicable. Return attemptId, version, serverTime, deadlineAt and ordered items. Reject minutes in Practice |
-| GET /attempts/{id} | Return position, ordered choices, selections and permitted feedback. Never send hidden keys, provenance or private review metadata |
+| GET /attempts/{id} | Return saved display order, position, ordered choices, selections and permitted feedback. Never send hidden keys, provenance or private review metadata |
 | PATCH /attempts/{id} | Submit version, questionKey, selectedKeys and position. Return version and savedAt. Preserve local input on conflict |
 | POST /attempts/{id}/check | Practice only. Accept questionKey, selectedKeys and version. Lock and return feedback for that question |
 | POST /attempts/{id}/{action} | Practice supports pause and resume. Confirm abandon and manual submission with blanks. Return state or results with missed questions |
+
+## Write conflicts, quotas and grants
+
+A stale draft PATCH or publish returns 409 with current versions and no mutation. Preserve local edits for comparison and explicit reapplication. A client must never retry by silently replacing the version. Recheck editor rights before returning current data.
+
+Before signing uploads, reserve bytes against configured user and project limits. Refuse over-capacity requests with 409 and code STORAGE_QUOTA_EXCEEDED, without issuing a URL. Verify actual bytes before attachment. Release reservations on failure or expiry. Preserve local input for retry.
+
+Union active direct and redeemed link rights across subject and quiz. Duplicate and edit each include take, independently. Revocation removes only the affected grant. Enforce these rules on reads, uploads, edits, duplication and publication. Sharing administration remains owner-only.
 
 ## Shared context and authorization
 

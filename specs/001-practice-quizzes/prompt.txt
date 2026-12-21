@@ -5,6 +5,7 @@ Hãy trích xuất các câu trắc nghiệm có sẵn trong tài liệu tôi đ
 Quy tắc đầu ra
 - Một tệp Markdown cho một bài. Dòng đầu là "# Tên bài". Nếu thiếu tiêu đề, dùng tên tệp nguồn.
 - Mỗi câu bắt đầu bằng "## Câu N", đánh số từ 1 liên tục. Sau đó là đề bài trên một hoặc nhiều dòng. Không lặp lại số câu ở đầu đề.
+- Nếu câu hỏi, phương án hoặc lời giải phụ thuộc thứ tự (ví dụ “cả A và B”, “tất cả các đáp án trên”), thêm một dòng "@shuffleOptions: false" ngay sau dòng @context nếu có, nếu không thì ngay dưới tiêu đề câu, trước nội dung đề. Không đổi chữ hoặc nhãn gốc. Nếu không chắc, giữ thứ tự và đánh dấu [CẦN KIỂM TRA].
 - Mỗi lựa chọn nằm trên một dòng, bắt đầu bằng "- [ ] " nếu chưa đánh dấu hoặc "- [x] " nếu tài liệu xác nhận đúng. Giữ nguyên nhãn lựa chọn gốc nếu có. Giữ nguyên nội dung, kể cả khi thiếu lựa chọn. Không thêm lựa chọn giả.
 - Chế độ mặc định: không tự giải để chọn đáp án. Nếu đề không có đáp án, để tất cả ô trống. Nếu nguồn ghi nhiều đáp án đúng, đánh dấu [x] cho từng phương án đúng, không rút gọn còn một.
 - Nếu đề có hình, hãy dùng công cụ cắt ảnh trực tiếp từ trang PDF hoặc ảnh gốc. Cắt riêng từng biểu đồ, sơ đồ, bảng, công thức dạng ảnh hoặc hình minh họa cần để trả lời, kể cả hình trong lựa chọn. Giữ đủ nhãn, đơn vị, chú giải, trục và chi tiết nhỏ. Loại bỏ lề thừa, câu lân cận và phần lời giải. Không vẽ lại, không thay bằng mô tả và không chụp cả trang khi chỉ cần một hình.

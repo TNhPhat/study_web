@@ -22,7 +22,19 @@ Build a bilingual study application for creating, sharing and taking quizzes acr
 
 ## Constitution Check
 
-The constitution is an unratified template. No project-specific gates apply. The design covers FR-001–053 and SC-001–028, including identity linking, revision isolation, shared context, timing and language persistence. No exemptions are proposed. Product tests remain pending.
+[Constitution v1.0.0](../../.specify/memory/constitution.md) applies. The following checks cover planning and design review. Product verification remains pending.
+
+| Principle | Design commitment | Evidence required |
+|---|---|---|
+| I | Strict typing and validated boundaries | T001, T007 and T054 type and import checks |
+| II | Immutable attempts, stable choices and one finalization transaction | T023–029, T062–066 and T088 conflict and expiry tests |
+| III | Server checks for each grant and private responses | T007, T055–061 and T088 negative authorization tests |
+| IV | Preserve source content and review suggestions | T042–047 and T048–054 separate extraction and parser comparisons |
+| V | Accessible bilingual UI without lost state | T080–087 keyboard, touch and language checks |
+| VI | Tests before implementation and traceable results | Per-story checks and T090 evidence by SC identifier |
+| VII | Bound uploads, monitor storage and rehearse recovery | T009, T051 and T089 quota and restore checks before real data |
+
+No design exemptions are proposed. Resolve failed checks before merging affected work.
 
 ## Project Structure
 
@@ -44,9 +56,11 @@ The constitution is an unratified template. No project-specific gates apply. The
 
 The browser handles interaction and preview. The server checks identity, permissions, data and scoring. Do not serialize unreleased answers into learner pages.
 
-## Delivery sequence
+## Delivery coverage
 
-| Stage | Requirements | Exit check |
+These rows group requirements by area. Follow the dependency graph in [tasks.md](tasks.md) for execution order. The MVP includes editing a draft, saving answers and submitting a quiz. Later stories extend those same routes.
+
+| Area | Requirements | Exit check |
 |---|---|---|
 | Accounts, locale and library | FR-001–004, 011–012, 024–025, 051–053 | Two isolated accounts, remembered language and restored drafts |
 | Editing and import | FR-005, 016–023, 030–033, 037–043, 047–048 | Load examples, review AI output and publish without changing older versions |

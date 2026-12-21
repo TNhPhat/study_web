@@ -9,6 +9,10 @@ Accept one UTF-8 quiz with optional local images or one ZIP containing a root qu
 5. Report structural errors by line and reject the import. Allow content problems in drafts. Count distinct affected questions, show only pending ones initially and preserve edits on expand or collapse. Cancellation creates nothing.
 6. Combine the [base prompt](../prompt.txt), optional [answer suggestions](../prompt-dap-an-ai.txt) and optional [explanations](../prompt-giai-thich.txt) in that order. Both options default off. Copy identical Vietnamese text under either locale. AI runs outside the application.
 
+## Choice order
+
+Accept one optional `@shuffleOptions: false` line after the optional context reference and before the stem. A repeated directive or unsupported value is a structural error. Absence permits normal shuffling unless the item depends on position. Flag suspected dependencies for review and preserve source order until resolved. Manual entry supports the same lock. Keep source labels verbatim. Bind unambiguous explanation references to stable option keys and render their current labels only in the learner view. If ambiguous, lock order. Never rewrite the original explanation.
+
 ## Shared context
 
 See the [quiz](../de-context.md) and [archive with chart](../de-context.zip). After the title, each `## Context C01` heading starts a block ending at the next context or question. Codes match C[0-9]+ exactly, so C1 and C01 are distinct. Declare each code once before the first question. Allow image-only blocks. Preserve text, table, formula, image and code order. Treat headings or options inside triple-backtick fences as literal code.
