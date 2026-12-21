@@ -1,0 +1,7 @@
+Tùy chọn ĐƯỢC BẬT — AI chọn đáp án khi đề không cung cấp đáp án.
+
+Chỉ thay quy tắc mặc định để trống đối với câu thật sự không có đáp án sau khi kiểm tra toàn bộ đề và bảng đáp án. Nếu câu và các phương án đầy đủ, rõ ràng và có thể xác định chắc chắn toàn bộ tập đáp án đúng, hãy tự giải rồi thay dấu "- [ ] " của từng phương án đúng có sẵn bằng "- [?] ". Đây là đề xuất của AI, tuyệt đối không dùng "- [x] " cho đáp án tự giải. Không viết thêm chữ vào đề hoặc lựa chọn. Không sửa đáp án có sẵn dù bạn cho rằng nó sai.
+
+Nếu câu có dấu {{AI|...}} hoặc đáp án nguồn mờ, mâu thuẫn, không khớp mã đề, câu thiếu dữ kiện, thiếu hình hoặc có nhiều cách hiểu, không tự chọn. Giữ các dấu xác nhận rõ ràng từ nguồn và để trống phần chưa xác định. Không thêm câu, chữ hoặc phương án để làm cho bài giải được. Chỉ đưa lập luận vào giai-thich.md nếu có yêu cầu giải thích.
+
+

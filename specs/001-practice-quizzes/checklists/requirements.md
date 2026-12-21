@@ -1,0 +1,44 @@
+# Specification Quality Checklist: Tạo và làm bài trắc nghiệm theo môn
+
+**Purpose**: Validate specification completeness and quality before proceeding to planning
+**Created**: 2026-12-21
+**Feature**: [Đặc tả](../spec.md)
+
+## Content Quality
+
+- [x] No implementation details (languages, frameworks, APIs)
+- [x] Focused on user value and business needs
+- [x] Written for non-technical stakeholders
+- [x] All mandatory sections completed
+
+## Requirement Completeness
+
+- [x] No unresolved clarification markers remain
+- [x] Requirements are testable and unambiguous
+- [x] Success criteria are measurable
+- [x] Success criteria are technology-agnostic (no implementation details)
+- [x] All acceptance scenarios are defined
+- [x] Edge cases are identified
+- [x] Scope is clearly bounded
+- [x] Dependencies and assumptions identified
+
+## Feature Readiness
+
+- [x] All functional requirements have clear acceptance criteria
+- [x] User scenarios cover primary flows
+- [x] Feature meets measurable outcomes defined in Success Criteria
+- [x] No implementation details leak into specification
+
+## Notes
+
+- Items marked incomplete require spec updates before `$speckit-clarify` or `$speckit-plan`
+- Đã rà soát FR-001 đến FR-043 theo 11 luồng và các tình huống biên. SC-001 đến SC-022 là mục tiêu cần kiểm thử khi có sản phẩm.
+
+
+
+
+
+
+
+
+
